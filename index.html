@@ -9,11 +9,11 @@
 <link rel="icon" href="icons/favicon.svg?v=3" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=3">
 <link rel="manifest" href="manifest.webmanifest?v=3">
-<meta name="theme-color" content="#090909">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Finanças">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap">
@@ -633,6 +633,167 @@ details.more summary{color:var(--accent-ink);font-size:13px;padding:12px 0 2px}
   .sum-strip b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tx-day{padding:14px 0 2px}
 }
+/* ================= Visual v3: carteira digital (branco, verde-escuro e limão) ================= */
+:root{--forest:#1f3f12;--on-forest:#ffffff;--r-lg:24px;--r-md:18px;--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.45,.5,1)}
+:root[data-modo="claro"]{
+  --bg:#ffffff; --panel:#f2f3ee; --panel2:#ebede5; --panel-h:#eef0e8; --field:#f2f3ee; --field-f:#e9ebe3; --track:#e4e7dc; --track2:#dcdfd3;
+  --text:#14290b; --text2:#1c3312; --hi:#000; --soft:#3a4934; --muted:#646e5d; --faint:#7b8574; --label:#6d7766; --dim:#9aa292;
+  --line:#e7eae1; --line2:#d9ddd0; --line3:#c0c6b6; --outline:#8b9384; --cardline:transparent;
+  --fg-rgb:20,41,11; --glass:rgba(255,255,255,.8); --overlay:rgba(20,41,11,.32);
+  --forest:#173d0c; --red-soft:#d23f2a; --warn:#a56a00;
+}
+:root[data-modo="claro"][data-cor="verde"]{--accent:#c3e21c;--accent-rgb:195,226,28;--accent-dark:#3d6a00}
+/* tipografia mais direta: rótulos em frase, sem caixa alta */
+:root[data-modo="claro"] .eyebrow,:root[data-modo="claro"] .label,:root[data-modo="claro"] .hero2-lbl,:root[data-modo="claro"] .field label,:root[data-modo="claro"] .field .lbl,:root[data-modo="claro"] .side-label,:root[data-modo="claro"] .sum-strip span,:root[data-modo="claro"] .tx-day{font-family:var(--f-body);text-transform:none;letter-spacing:0;font-weight:500}
+:root[data-modo="claro"] .field label,:root[data-modo="claro"] .field .lbl{font-size:13px;color:var(--muted)}
+:root[data-modo="claro"] .tx-day{font-size:13px;color:var(--muted);font-weight:600}
+h1,h2,h3,.hero2-v,.wc-v{font-family:var(--display)}
+/* botões */
+.btn{border-radius:99px;transition:transform .18s var(--ease),filter .2s,background .2s}
+:root[data-modo="claro"] .btn{background:var(--forest);border-color:var(--forest);color:#fff;font-weight:600}
+:root[data-modo="claro"] .btn.primary,:root[data-modo="claro"] .btn.accent{background:var(--accent);border-color:var(--accent);color:var(--forest)}
+:root[data-modo="claro"] .btn.ghost{background:transparent;color:var(--forest);border-color:var(--line3)}
+:root[data-modo="claro"] .btn.danger{background:transparent;color:var(--red-soft);border-color:rgba(210,63,42,.4)}
+:root[data-modo="claro"] .btn.danger.armed{background:var(--red);color:#fff}
+button:active,.tx:active,.venc:active,.cat-row:active,.goal:active,.wcard:active,.stat:active,.quick2 > *:active,.acerto2:active{transform:scale(.97)}
+.tx,.venc,.cat-row,.goal,.stat,.quick2 > *,.acerto2,.chip{transition:transform .18s var(--ease),background .2s,box-shadow .2s}
+/* topo */
+:root[data-modo="claro"] .topbar{background:var(--bg)}
+:root[data-modo="claro"] .me-av{background:var(--forest);color:var(--accent)}
+:root[data-modo="claro"] .perfil-btn{border-color:transparent;background:var(--panel)}
+:root[data-modo="claro"] .month{border:0;background:var(--panel)}
+:root[data-modo="claro"] .month button{color:var(--forest)}
+.hello small{font-size:12.5px}
+/* destaque */
+.hero2{background:var(--accent);color:var(--forest);border-radius:26px;padding:24px 22px;box-shadow:0 18px 40px -18px rgba(var(--accent-rgb),.9)}
+.hero2.neg{background:var(--red);color:#fff;box-shadow:0 18px 40px -18px rgba(255,80,59,.7)}
+.hero2-lbl{opacity:.8;font-size:13px}
+:root[data-modo="claro"] .hero2-lbl{font-size:14px;font-weight:600}
+.hero2-v{font-weight:800;letter-spacing:-.045em}
+.hero2-bar{background:rgba(23,61,12,.15)}
+.hero2-bar i{background:var(--forest);transition:width .9s var(--ease)}
+.hero2-chips span{background:rgba(23,61,12,.1)}
+.hl-row{border-top-color:rgba(23,61,12,.14)}
+.hero2.vazio{background:var(--panel);box-shadow:none}
+/* atalhos em pílula */
+.quick2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.quick2 > *{display:flex;align-items:center;justify-content:center;gap:7px;padding:13px 8px;border-radius:99px;background:var(--forest);color:#fff;font:600 13.5px var(--f-body);border:0;text-decoration:none;cursor:pointer}
+.quick2 svg{width:17px;height:17px;color:var(--accent)}
+.quick{display:none}
+/* acerto como faixa verde-escura */
+.acerto2{background:var(--forest);color:#fff;border:0;border-radius:var(--r-lg);padding:18px;cursor:pointer}
+.acerto2 .ac-ico{background:rgba(255,255,255,.1)!important;color:var(--accent)!important}
+.acerto2 .ac-txt .hero2-lbl{color:rgba(255,255,255,.65)}
+.acerto2 .ac-txt b{color:#fff}
+.acerto2 .ac-txt small{color:rgba(255,255,255,.6)}
+.ac-go{margin-left:auto;flex:none;width:30px;height:30px;display:grid;place-items:center;color:#fff}
+.ac-go svg{width:22px;height:22px}
+/* seções sem caixa: linhas em cinza arredondado */
+:root[data-modo="claro"] .card.sec{background:transparent;border:0;padding:6px 0 0;box-shadow:none}
+.card.sec h2{font:700 19px/1.2 var(--display)}
+:root[data-modo="claro"] .card.sec h2 a.sub,:root[data-modo="claro"] .card.sec h2 button.sub{color:var(--forest);font-weight:700}
+:root[data-modo="claro"] .tx-list{gap:8px}
+:root[data-modo="claro"] .tx,:root[data-modo="claro"] .venc{background:var(--panel);border:0;border-radius:var(--r-md);padding:12px 14px}
+:root[data-modo="claro"] .tx-day{padding:12px 2px 0}
+:root[data-modo="claro"] .cico{background:var(--forest);border-radius:50%;color:var(--c)}
+:root[data-modo="claro"] .cico svg{color:var(--c);filter:saturate(1.3) brightness(1.1)}
+:root[data-modo="claro"] .chip .cico{width:26px;height:26px}
+:root[data-modo="claro"] .tx-right .val.pos{color:#3f8a00}
+:root[data-modo="claro"] .tx-right .val{color:var(--forest)}
+:root[data-modo="claro"] .stat{background:var(--panel);border:0}
+:root[data-modo="claro"] .stat b.pos{color:#3f8a00}
+:root[data-modo="claro"] button.stat span{color:var(--forest);font-weight:600}
+:root[data-modo="claro"] .cat-row{background:var(--panel);border-radius:var(--r-md);padding:12px 14px;margin-bottom:8px}
+:root[data-modo="claro"] .cat-list{gap:0}
+:root[data-modo="claro"] .card,:root[data-modo="claro"] .kpi{background:var(--panel);border-color:transparent}
+:root[data-modo="claro"] .goal{background:var(--bg);border:1px solid var(--line)}
+:root[data-modo="claro"] .note{background:var(--panel);border-color:transparent}
+:root[data-modo="claro"] .venc-st{background:var(--bg)}
+:root[data-modo="claro"] .venc-st.logo{background:#fff1d6}
+:root[data-modo="claro"] details.more summary{color:var(--forest)}
+:root[data-modo="claro"] .chip{background:var(--panel);border-color:transparent;color:var(--soft)}
+:root[data-modo="claro"] .chip.on{background:var(--forest);border-color:var(--forest);color:#fff}
+:root[data-modo="claro"] .pillf{border-color:var(--line2);color:var(--muted)}
+:root[data-modo="claro"] .pillf.on{background:var(--forest);border-color:var(--forest);color:#fff}
+:root[data-modo="claro"] .filters input{border-color:transparent;background-color:var(--panel)}
+:root[data-modo="claro"] .field .seg label{border-color:var(--line2);color:var(--muted)}
+:root[data-modo="claro"] .field .seg input:checked + label{background:var(--forest);border-color:var(--forest);color:#fff}
+:root[data-modo="claro"] .field .seg #t-r:checked + label{background:var(--accent);border-color:var(--accent);color:var(--forest)}
+:root[data-modo="claro"] .field input,:root[data-modo="claro"] .field select{border-bottom:0;border-radius:14px;background:var(--panel)}
+:root[data-modo="claro"] .field input:focus,:root[data-modo="claro"] .field select:focus{box-shadow:0 0 0 2px var(--forest)}
+:root[data-modo="claro"] .valor-in{font-size:40px!important;font-weight:800;color:var(--forest)}
+:root[data-modo="claro"] .sheet{background:var(--bg);border:0;box-shadow:0 -20px 60px rgba(20,41,11,.18)}
+:root[data-modo="claro"] .x{background:var(--panel);border:0;color:var(--forest)}
+:root[data-modo="claro"] .sheet h2{font-weight:800}
+:root[data-modo="claro"] .help{background:var(--panel);border:0}
+:root[data-modo="claro"] .who-chip,:root[data-modo="claro"] .who-mini{color:var(--forest)}
+/* barra de abas verde-escura com círculo limão */
+.tb-pill.glass{background:var(--forest);border:0;box-shadow:0 18px 40px -12px rgba(20,41,11,.55)}
+.tb-ind{display:none}
+.tb-btn{color:rgba(255,255,255,.75)}
+.tb-btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tb-btn svg{position:relative;z-index:1;width:22px;height:22px}
+.tb-btn::before{content:"";position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .4s var(--spring)}
+.tb-btn[aria-current="page"]{color:var(--forest)}
+.tb-btn[aria-current="page"]::before{transform:scale(1)}
+.tb-fab.glass{background:var(--accent);color:var(--forest);border:0;box-shadow:0 14px 34px -10px rgba(var(--accent-rgb),.9)}
+.tb-fab svg{width:28px;height:28px;stroke-width:2.6}
+.tb-pill{height:62px}
+.tb-fab{width:62px;height:62px}
+/* carteira empilhada */
+.wallet{display:grid;gap:16px}
+.wstack{display:grid;padding-top:4px}
+.wcard{position:relative;display:grid;grid-template-rows:auto 1fr auto auto;gap:6px;text-align:left;width:100%;min-height:190px;border:0;border-radius:24px;padding:18px 20px;margin-top:-120px;font:inherit;cursor:pointer;overflow:hidden;box-shadow:0 -10px 30px -12px rgba(20,41,11,.35);transition:transform .35s var(--ease),margin .35s var(--ease)}
+.wcard:first-child{margin-top:0}
+.wcard:hover{transform:translateY(-6px)}
+.wc-lime{background:var(--accent);color:var(--forest)}
+.wc-cream{background:#e6ebc9;color:var(--forest)}
+.wc-forest{background:var(--forest);color:#fff}
+.wc-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;opacity:.85}
+.wc-mid{display:grid;gap:2px;align-self:end}
+.wc-lbl{font-size:12.5px;opacity:.75}
+.wc-v{font:800 30px/1.05 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.wc-nome{font:800 22px var(--display);letter-spacing:-.03em}
+.wc-base{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;opacity:.8}
+.wc-chip{position:absolute;right:20px;top:46px;width:38px;height:28px;border-radius:7px;background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.15));box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.wc-forest .wc-chip{background:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,.06))}
+.wc-forest::after{content:"";position:absolute;right:-40px;bottom:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.04)}
+.wallet-add{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wallet-add .btn{justify-content:center;padding:13px 10px}
+/* transições entre telas */
+@keyframes vt-dir{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes vt-esq{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@keyframes vt-sobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#main.vt-in > *{animation:vt-sobe .5s var(--ease) both}
+#main.vt-dir > *{animation:vt-dir .45s var(--ease) both}
+#main.vt-esq > *{animation:vt-esq .45s var(--ease) both}
+#main.vt-in > *:nth-child(2),#main.vt-dir > *:nth-child(2),#main.vt-esq > *:nth-child(2){animation-delay:.04s}
+#main.vt-in > *:nth-child(3),#main.vt-dir > *:nth-child(3),#main.vt-esq > *:nth-child(3){animation-delay:.08s}
+#main.vt-in > *:nth-child(4),#main.vt-dir > *:nth-child(4),#main.vt-esq > *:nth-child(4){animation-delay:.12s}
+#main.vt-in > *:nth-child(n+5),#main.vt-dir > *:nth-child(n+5),#main.vt-esq > *:nth-child(n+5){animation-delay:.16s}
+#main > *{animation:none}
+#main.vt-in .wcard,#main.vt-dir .wcard{animation:vt-sobe .55s var(--ease) both;animation-delay:calc(var(--i) * .07s)}
+@keyframes sheetin2{from{transform:translateY(100%)}to{transform:none}}
+@media (max-width:820px){
+  .sheet{animation:sheetin2 .5s var(--spring) both}
+  .home-top{gap:12px}
+  .home-side{gap:12px}
+  #main{gap:14px}
+  :root[data-modo="claro"] .topbar{padding-top:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  #main > *,#main .wcard,.sheet{animation:none!important}
+  .tb-btn::before,.hero2-bar i,.wcard{transition:none}
+}
+.wc-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;opacity:1}
+.wc-top .wc-nome{font:800 21px/1.1 var(--display);letter-spacing:-.03em}
+.wc-topv{font:700 15px var(--display);font-variant-numeric:tabular-nums;opacity:.85}
+.wc-sub{display:flex;align-items:center;gap:8px;font-size:12.5px;opacity:.85}
+.wcard{grid-template-rows:auto auto 1fr auto;margin-top:-118px;min-height:200px}
+.wc-chip{top:auto;bottom:22px}
+.wcard:last-child .wc-topv{visibility:hidden}
+:root[data-modo="claro"] .field .seg #t-d:checked + label{background:var(--forest);border-color:var(--forest);color:#fff}
+@media (max-width:820px){ .topbar{flex-wrap:nowrap} .hello b{font-size:20px} :root[data-modo="claro"] .bud input{border-radius:12px;background:var(--bg)} }
 </style>
 </head>
 <body>
@@ -664,7 +825,7 @@ details.more summary{color:var(--accent-ink);font-size:13px;padding:12px 0 2px}
 
 <div class="main">
   <div class="topbar">
-    <div class="hello"><b id="hello-t">Olá!</b><small id="hello-s"></small></div>
+    <div class="hello"><small id="hello-s"></small><b id="hello-t">Olá!</b></div>
     <div class="month" role="group" aria-label="Mês de referência">
       <button id="m-prev" aria-label="Mês anterior">‹</button>
       <span id="m-label" class="num">—</span>
@@ -730,7 +891,7 @@ details.more summary{color:var(--accent-ink);font-size:13px;padding:12px 0 2px}
   </div>
 </div>
 <script>
-try{ const t=JSON.parse(localStorage.getItem("financas-tema")||"null"); if(t){ document.documentElement.dataset.cor=t.cor||"verde"; document.documentElement.dataset.modo=t.modo||"escuro"; } }catch(e){}
+{ const r=document.documentElement; r.dataset.cor="verde"; r.dataset.modo="claro"; try{ const t=JSON.parse(localStorage.getItem("financas-tema2")||"null"); if(t){ r.dataset.cor=t.cor||"verde"; r.dataset.modo=t.modo||"claro"; } }catch(e){} }
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
 </script>
@@ -795,10 +956,10 @@ const euSou = () => ((S.config.contas||{})[meuUid()]) || "";
 const CORES=[["verde","Verde limão","#d5ff56","#86b300"],["azul","Azul","#8ecbff","#3d93e6"],["menta","Menta","#6ff0c2","#14a874"],["lilas","Lilás","#c3a6ff","#7b55d9"],["rosa","Rosa","#ff9fcf","#d93d8a"],["coral","Coral","#ff8f6b","#e0592f"],["amarelo","Amarelo","#ffd84d","#c79500"]];
 function corDe(k){ if(typeof temaPreview!=="undefined" && temaPreview && k===euSou()) return temaPreview.cor; const contas=S.config.contas||{}, perfis=S.config.perfis||{}; const uid=Object.keys(contas).find(u=>contas[u]===k); return (uid && perfis[uid] && perfis[uid].cor) || (k==="b"?"azul":"verde"); }
 function pintarPessoas(modo){ const r=document.documentElement.style; for(const k of ["a","b"]){ const c=CORES.find(x=>x[0]===corDe(k))||CORES[0]; r.setProperty("--"+k, modo==="claro"?c[3]:c[2]); r.setProperty("--"+k+"-solid", c[2]); } }
-const meuTema = () => { const pf=(S.config.perfis||{})[meuUid()]||{}; return {cor: pf.cor || (euSou()==="b"?"azul":"verde"), modo: pf.modo || "escuro"}; };
+const meuTema = () => { const pf=(S.config.perfis||{})[meuUid()]||{}; if(!pf.v2) return {cor:"verde", modo:"claro"}; return {cor: pf.cor || "verde", modo: pf.modo || "claro"}; };
 let temaPreview=null;
-function pintarTema(t){ const r=document.documentElement; r.dataset.cor=t.cor; r.dataset.modo=t.modo; pintarPessoas(t.modo); const m=document.querySelector('meta[name="theme-color"]'); if(m) m.content = t.modo==="claro" ? "#f2f2ee" : "#090909"; }
-function aplicarCor(){ if(temaPreview){ pintarTema(temaPreview); return; } if(S.mode!=="db") return; const t=meuTema(); pintarTema(t); try{localStorage.setItem("financas-tema",JSON.stringify(t))}catch(e){}
+function pintarTema(t){ const r=document.documentElement; r.dataset.cor=t.cor; r.dataset.modo=t.modo; pintarPessoas(t.modo); const m=document.querySelector('meta[name="theme-color"]'); if(m) m.content = t.modo==="claro" ? "#ffffff" : "#090909"; }
+function aplicarCor(){ if(temaPreview){ pintarTema(temaPreview); return; } if(S.mode!=="db") return; const t=meuTema(); pintarTema(t); try{localStorage.setItem("financas-tema2",JSON.stringify(t))}catch(e){}
   const k=euSou(), b=document.getElementById("me-av"); if(b){ b.textContent = k ? initial(nome(k)) : "?"; b.className = "me-av " + (k||""); document.getElementById("me-nome").textContent = k ? nome(k) : "Perfil"; } }
 function definirEuSou(k){ const uid=meuUid(); if(!uid) return; const cfg={...S.config, contas:{...(S.config.contas||{}), [uid]:k}}; S.config=cfg; aplicarCor(); render(); put("config","geral",cfg).then(()=>toast(`Pronto: este acesso é de ${nome(k)}`)).catch(()=>{}); }
 
@@ -1037,8 +1198,9 @@ function render(){
   document.querySelectorAll("#tabs a,.tb-btn").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+v ? "page":"false"));
   { const tbs=[...document.querySelectorAll(".tb-btn")], ti=tbs.findIndex(a=>a.getAttribute("href")==="#"+v), ind=$("#tb-ind"); ind.style.opacity = ti<0?0:1; if(ti>=0) ind.style.transform = `translateX(calc(4px + ${ti*100}%))`; }
   $("#m-label").textContent = window.innerWidth<=820 ? cap(monthName(S.month,{month:"short",year:"numeric"}).replace(".","")) : cap(monthName(S.month));
-  { const me=euSou(); const TT={painel:me?`Oi, ${nome(me)}`:"Olá!",lancamentos:"Lançamentos",orcamento:"Orçamento",metas:"Contas e metas",relatorio:"Relatório",ajustes:"Cartões e vales"};
-    $("#hello-t").textContent=TT[v]||""; $("#hello-s").textContent = v==="painel" ? `Resumo de ${monthName(S.month,{month:"long"})}` : cap(monthName(S.month)); }
+  { const me=euSou(), h=new Date().getHours(); const sauda = h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
+    const TT={painel:sauda,lancamentos:"Lançamentos",orcamento:"Orçamento",metas:"Contas",relatorio:"Relatório",ajustes:"Carteira"};
+    $("#hello-t").textContent=TT[v]||""; $("#hello-s").textContent = v==="painel" ? (me?`Olá, ${nome(me)}`:"Olá!") : cap(monthName(S.month)); }
   $("#brand-role").textContent = `${nome("a")} & ${nome("b")} · ${S.month.slice(0,4)}`;
   { const sm=summary(); const d=Math.abs(sm.saldoA)>=0.01;
     const badge=k=>{ if(!d) return `<span class="badge">quites</span>`; const recebe=(k==="a")===(sm.saldoA>0); return `<span class="badge ${recebe?"get":"owe"}">${recebe?"+":"−"} ${fmt(Math.abs(sm.saldoA))}</span>`; };
@@ -1055,6 +1217,9 @@ function render(){
   const TIT={painel:"Painel",lancamentos:"Lançamentos",orcamento:"Orçamento",metas:"Contas, dívidas e metas",relatorio:"Relatório do mês",ajustes:"Cartões e vales"};
   const DESC={painel:"Resumo do mês, o acerto entre vocês e para onde foi o dinheiro.",lancamentos:"Todas as receitas e despesas do mês. Toque em um lançamento para editar.",orcamento:"Quanto vocês planejam gastar por categoria e quanto já foi.",metas:"Contas que se repetem todo mês, parcelas que avançam sozinhas e o que vocês estão juntando.",relatorio:"Quanto cada um gastou sozinho e quanto foi do casal, e se foi pago à vista, no cartão ou no vale.",ajustes:"Os cartões de crédito e vales de cada um. Nomes, salários, divisão dos gastos e tema ficam no seu perfil."};
   $("#main").innerHTML = `<header class="page-head"><div><span class="eyebrow">${esc(monthName(S.month))} · ${esc(nome("a"))} & ${esc(nome("b"))}</span><h1>${TIT[v]}</h1><p>${DESC[v]}</p></div></header>` + notes + body;
+  if(S._lastView!==v){ const ordem=["painel","lancamentos","orcamento","metas","relatorio","ajustes"], de=ordem.indexOf(S._lastView), para=ordem.indexOf(v);
+    const mn=$("#main"); mn.classList.remove("vt-dir","vt-esq","vt-in"); void mn.offsetWidth; mn.classList.add("vt-in", de<0?"vt-in":(para>de?"vt-dir":"vt-esq"));
+    S._lastView=v; if(v==="painel") contarHero(); }
   if(keepId){ const el=document.getElementById(keepId); if(el){ el.focus(); try{ if(selStart!=null) el.setSelectionRange(selStart,selStart);}catch(e){} } }
 }
 
@@ -1070,7 +1235,7 @@ function vPainel(){
   const linha=(t,v,sinal="−")=>v?`<div class="hl-row"><span>${t}</span><b>${sinal} ${fmt(Math.abs(v))}</b></div>`:"";
   const heroPessoal = entra>0 ? `<section class="hero2 ${pl.livre<0?"neg":""}">
       <span class="hero2-lbl">${me?"Livre para você":"Livre para vocês"} em ${esc(mesNome)}</span>
-      <b class="hero2-v">${fmt(pl.livre)}</b>
+      <b class="hero2-v" data-v="${pl.livre}">${fmt(pl.livre)}</b>
       <div class="hero2-bar"><i style="width:${(pctUso*100).toFixed(1)}%"></i></div>
       <div class="hero2-chips"><span>Entrou <b>${fmt(entra)}</b></span><span>Saiu <b>${fmt(saiu)}</b></span></div>
       <details class="hero2-det"><summary>De onde saiu</summary><div class="hl">
@@ -1083,11 +1248,10 @@ function vPainel(){
       <p class="hl-note" style="margin:6px 0 14px">Com o salário cadastrado, o app mostra quanto sobra no mês depois das contas, parcelas, faturas e do acerto.</p>
       <button class="btn" data-abrir-perfil>Abrir meu perfil</button></section>`;
   // ---- Atalhos ----
-  const atalhos = `<nav class="quick" aria-label="Atalhos">
-      <button data-novo="Despesa"><span class="q-ico neg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>Despesa</button>
-      <button data-novo="Receita"><span class="q-ico pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>Receita</button>
-      <a href="#metas"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></span>Contas</a>
-      <a href="#relatorio"><span class="q-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Relatório</a>
+  const atalhos = `<nav class="quick2" aria-label="Atalhos">
+      <button data-novo="Despesa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Despesa</button>
+      <button data-novo="Receita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Receita</button>
+      <a href="#metas"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg>Contas</a>
     </nav>`;
   // ---- Acerto ----
   const temAcerto = !(s.comp===0 && !s.pelo.a && !s.pelo.b), quites=Math.abs(s.saldoA)<0.01;
@@ -1098,8 +1262,8 @@ function vPainel(){
     acTit = me===dev ? `Você deve ${fmt(Math.abs(s.saldoA))} para ${esc(nome(cred))}` : me===cred ? `${esc(nome(dev))} te deve ${fmt(Math.abs(s.saldoA))}` : `${esc(nome(dev))} deve ${fmt(Math.abs(s.saldoA))} para ${esc(nome(cred))}`;
     acSub = [s.comp?`Gastos do casal: ${fmt(s.comp)} (${S.config.divisao==="proporcional"?"pela renda":"meio a meio"})`:"", s.pelo.a?`${esc(A)} pagou ${fmt(s.pelo.a)} por ${esc(B)}`:"", s.pelo.b?`${esc(B)} pagou ${fmt(s.pelo.b)} por ${esc(A)}`:""].filter(Boolean).join(" · ");
     acCls = me===dev ? "deve" : "recebe"; }
-  const acerto = `<section class="acerto2 ${acCls}"><div class="ac-ico">${acCls==="ok"?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>'}</div>
-      <div class="ac-txt"><span class="hero2-lbl">Acerto do casal</span><b>${acTit}</b><small>${acSub}</small></div></section>`;
+  const acerto = `<section class="acerto2 ${acCls}" data-goto-rel role="button" tabindex="0"><div class="ac-ico">${acCls==="ok"?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>'}</div>
+      <div class="ac-txt"><span class="hero2-lbl">Acerto do casal</span><b>${acTit}</b><small>${acSub}</small></div><span class="ac-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></section>`;
   // ---- Vencimentos ----
   const vs=vencimentosDoMes(mk); const pend=vs.filter(v=>v.data>=todayISO());
   const vencList = mk===CUR() ? pend : vs;
@@ -1119,14 +1283,14 @@ function vPainel(){
     </section>`;
   // ---- Categorias ----
   const cats = Object.entries(s.cat).sort((a,b)=>b[1]-a[1]); const maxC = cats.length?cats[0][1]:1;
-  const catSec = `<section class="card sec"><h2>Para onde foi <a href="#relatorio" class="sub">Relatório ›</a></h2>
+  const catSec = `<section class="card sec"><h2>Para onde foi <a href="#relatorio" class="sub">Ver relatório</a></h2>
       ${cats.length? `<div class="cat-list">${cats.slice(0,5).map(([c,v])=>`<button class="cat-row" data-goto-cat="${esc(c)}">${catIco(c)}<span class="cr-mid"><span class="cr-top"><span>${esc(c)}</span><b>${fmt(v)}</b></span><span class="cr-bar"><i style="width:${(v/maxC*100).toFixed(1)}%;background:${(CAT_ICO[c]||CAT_ICO.Outros)[0]}"></i></span></span></button>`).join("")}</div>
         ${cats.length>5?`<details class="more"><summary>Ver mais ${cats.length-5} categorias</summary><div class="cat-list">${cats.slice(5).map(([c,v])=>`<button class="cat-row" data-goto-cat="${esc(c)}">${catIco(c)}<span class="cr-mid"><span class="cr-top"><span>${esc(c)}</span><b>${fmt(v)}</b></span><span class="cr-bar"><i style="width:${(v/maxC*100).toFixed(1)}%;background:${(CAT_ICO[c]||CAT_ICO.Outros)[0]}"></i></span></span></button>`).join("")}</div></details>`:""}`
       : `<div class="empty"><b>Sem despesas em ${esc(mesNome)}</b>Toque em + para lançar a primeira.</div>`}
     </section>`;
   // ---- Recentes ----
   const recent = [...s.tx].sort((a,b)=>(b.data||"").localeCompare(a.data||"")||(b.criadoEm||0)-(a.criadoEm||0)).slice(0,5);
-  const recentes = `<section class="card sec"><h2>Últimos lançamentos <a href="#lancamentos" class="sub">Ver todos ›</a></h2>
+  const recentes = `<section class="card sec"><h2>Lançamentos <a href="#lancamentos" class="sub">Ver todos</a></h2>
     ${recent.length?`<div class="tx-list">${recent.map(txRow).join("")}</div>`:`<div class="empty"><b>${S.mode==="loading"?"Carregando…":"Nada lançado ainda"}</b>Receitas e despesas de ${esc(mesNome)} aparecem aqui.</div>`}</section>`;
   // ---- Tendência ----
   const months = Array.from({length:6},(_,i)=>addMonths(mk,i-5));
@@ -1156,7 +1320,7 @@ function vLanc(){
   let rec=0,desp=0; list.forEach(l=>l.tipo==="Receita"?rec+=+l.valor||0:desp+=+l.valor||0);
   const groups=[]; let cur=null; list.forEach(l=>{ if(!cur||cur.d!==l.data){cur={d:l.data,items:[]};groups.push(cur);} cur.items.push(l); });
   const cats=[...new Set([...CAT_REC,...CAT_DESP])];
-  return `<section class="card">
+  return `<section class="card sec">
         <div class="filters">
       <input id="f-q" type="search" placeholder="Buscar descrição…" value="${esc(f.q)}" aria-label="Buscar">
     </div>
@@ -1182,7 +1346,7 @@ function vOrc(){
     const label = !p ? (r?"Sem limite":"—") : pct>1 ? "Estourou" : pct>=.8 ? "Atenção" : "Dentro";
     const n = qtd(c);
     return `<div><button class="cat-link" data-goto-cat="${esc(c)}" title="Ver os lançamentos de ${esc(c)}">${esc(c)}</button>${n?`<span class="cat-n">${n} ${n===1?"lançamento":"lançamentos"}</span>`:""}</div>
-      <input id="bud-${idx}" data-cat="${esc(c)}" inputmode="decimal" value="${p?String(p).replace(".",","):""}" placeholder="Sem limite" aria-label="Planejado para ${esc(c)}" ${S.readOnly?"disabled":""}>
+      <input id="bud-${idx}" data-cat="${esc(c)}" inputmode="decimal" value="${p?String(p).replace(".",","):""}" placeholder="R$ 0" aria-label="Planejado para ${esc(c)}" ${S.readOnly?"disabled":""}>
       <div class="prog"><span>${fmt(r)}${p?` <span style="color:var(--muted)">· resta ${fmt(p-r)}</span>`:""}</span><div class="track"><div class="fill ${cls}" style="width:${Math.min(100,pct*100).toFixed(1)}%"></div></div></div>
       <span class="status ${cls==="free"?"none":cls}">${label}</span>`; }).join("");
   const tpct = tp? tr/tp:0;
@@ -1607,7 +1771,7 @@ function perfilModal(){
     ov.querySelectorAll("[data-pf-eu]").forEach(b=>b.addEventListener("click",()=>{ const keep=temaPreview; modalOnClose=null; closeModal(); temaPreview=null; definirEuSou(b.dataset.pfEu); perfilModal(); if(keep){ temaPreview=keep; pintarTema(keep); } }));
     ov.querySelector("[data-pf-sair]").addEventListener("click",()=>{ modalOnClose=null; temaPreview=null; closeModal(); window.FB.signOut(window.FB.auth); });
     const save = async () => { const uid=meuUid(); if(!uid) return; const e=$("#pf-err");
-      const cfg={...S.config, divisao:val("pf-div")||"igual", perfis:{...(S.config.perfis||{}), [uid]:{modo:val("pf-modo")||"escuro", cor:val("pf-cor")||"verde"}}};
+      const cfg={...S.config, divisao:val("pf-div")||"igual", perfis:{...(S.config.perfis||{}), [uid]:{modo:val("pf-modo")||"claro", cor:val("pf-cor")||"verde", v2:true}}};
       if(k){ const nm=$("#pf-nome").value.trim(), on=$("#pf-onome").value.trim(); if(!nm||!on){ e.hidden=false; e.textContent="Preencha os dois nomes."; return; }
         cfg[k==="a"?"nomeA":"nomeB"]=nm; cfg[o==="a"?"nomeA":"nomeB"]=on;
         salLer(ov,"pf",K,cfg); salLer(ov,"po",O,cfg); cfg.salInicio = S.config.salInicio || CUR(); }
@@ -1632,16 +1796,25 @@ function cartaoResumo(c){
   const M=proximaFatura(c); return `Fatura de ${monthName(M,{month:"short"}).replace(".","")}: ${fmt(faturaTotal(c,M))} · vence ${fmtData(vencData(c,M))}`;
 }
 function cartoesAjustes(){
-  const lista=[...S.cartoes].sort((a,b)=>(a.tipo+a.nome).localeCompare(b.tipo+b.nome));
-  const row=c=>`<button class="cartao-row own-${c.dono==="b"?"b":"a"}" data-cartao="${esc(c.id)}">
-      <span class="cartao-ico ${c.tipo}">${c.tipo==="vale"?"VA":"CC"}</span>
-      <span class="cartao-txt"><b>${esc(c.nome)}</b><small>${c.tipo==="vale"?"Vale":"Crédito"}${c.tipo==="credito"?` · limite ${fmt(c.limite)} · fecha dia ${esc(c.fechamento)} · vence dia ${esc(c.vencimento)}`:""}</small><small>${esc(cartaoResumo(c))}</small></span>
-      <span class="who-chip ${c.dono==="b"?"b":"a"}">${esc(nome(c.dono))}</span></button>`;
-  return `<section class="card settings" id="cartoes">
-    <h2>Seus cartões e vales</h2>
-    <p style="margin:0 0 14px;color:var(--muted);font-size:14px">Cadastre os cartões de crédito e os vales alimentação ou refeição de cada um. Depois é só escolher o cartão na forma de pagamento dos lançamentos, contas fixas e parcelas: as faturas e os saldos são calculados sozinhos.</p>
-    ${lista.length?`<div class="cartao-list">${lista.map(row).join("")}</div>`:`<div class="empty"><b>Nenhum cartão cadastrado</b>Adicione um cartão de crédito ou um vale para começar.</div>`}
-    <div class="row-actions" style="justify-content:flex-start;margin-top:14px">${S.readOnly?"":`<button class="btn" data-novo-cartao="credito">+ Cartão de crédito</button><button class="btn ghost" data-novo-cartao="vale">+ Vale alimentação ou refeição</button>`}</div>
+  const lista=[...S.cartoes].sort((a,b)=>(a.tipo===b.tipo?0:a.tipo==="credito"?-1:1)||a.nome.localeCompare(b.nome));
+  const estilos=["wc-lime","wc-cream","wc-forest"];
+  const card=(c,i)=>{ const st=estilos[i%3];
+    let meio, base;
+    if(c.tipo==="vale"){ const sd=valeSaldo(c); meio=`<span class="wc-lbl">Saldo do vale</span><b class="wc-v">${fmt(sd)}</b>`; base=`<span>Recarga ${fmt(c.valor)} · dia ${esc(c.diaRecarga||1)}</span>`; }
+    else { const M=proximaFatura(c), tot=faturaTotal(c,M), lim=+c.limite||0, usado=lim?limiteUsado(c):0;
+      meio=`<span class="wc-lbl">Fatura de ${esc(monthName(M,{month:"long"}))}</span><b class="wc-v">${fmt(tot)}</b>`;
+      base=`<span>Vence ${fmtData(vencData(c,M))} · fecha dia ${esc(c.fechamento)}</span>${lim?`<span>Livre ${fmt(Math.max(0,lim-usado))}</span>`:""}`; }
+    const topoV = c.tipo==="vale" ? fmt(valeSaldo(c)) : fmt(faturaTotal(c,proximaFatura(c)));
+    return `<button class="wcard ${st}" data-cartao="${esc(c.id)}" style="--i:${i}">
+      <span class="wc-top"><b class="wc-nome">${esc(c.nome)}</b><span class="wc-topv">${topoV}</span></span>
+      <span class="wc-sub"><span class="wc-tipo">${c.tipo==="vale"?"Vale alimentação":"Cartão de crédito"}</span><span class="who-mini ${c.dono==="b"?"b":"a"}">${esc(nome(c.dono))}</span></span>
+      <span class="wc-mid">${meio}</span>
+      <span class="wc-base">${base}</span>
+      <span class="wc-chip" aria-hidden="true"></span></button>`; };
+  return `<section class="wallet">
+    ${lista.length?`<div class="wstack">${lista.map(card).join("")}</div>`:`<div class="empty"><b>Sua carteira está vazia</b>Adicione um cartão de crédito ou um vale. Depois é só escolher o cartão ao lançar: faturas e saldos são calculados sozinhos.</div>`}
+    ${S.readOnly?"":`<div class="wallet-add"><button class="btn primary" data-novo-cartao="credito">+ Cartão de crédito</button><button class="btn ghost" data-novo-cartao="vale">+ Vale alimentação</button></div>`}
+    ${lista.some(c=>c.tipo==="credito")?`<p class="hl-note" style="text-align:center">Toque num cartão para editar. As faturas detalhadas ficam em Contas.</p>`:""}
   </section>`;
 }
 function cartaoModal(id, tipoNovo){
@@ -1845,11 +2018,11 @@ const whoTag = k => k==="casal" ? `<span class="who-mini c">Os dois</span>` : `<
 function txRow(l){
   const rec=l.tipo==="Receita", dono=donoDe(l), card=cardOf(l);
   const forma = card ? card.nome + (+l.parcelas>1?` · ${+l.parcelas}x`:"") : (l.auto ? "" : (l.pagamento||""));
-  const extra = !l.categoria ? `<span class="tag outro">Sem categoria · toque para corrigir</span>` : l.auto ? `<span class="tag auto">Automático</span>` : "";
+  const extra = !l.categoria ? `<span class="tag outro">Sem categoria · toque para corrigir</span>` : "";
   return `<button class="tx" data-edit="${esc(l.id)}">
     ${catIco(l.categoria||"Outros")}
     <span class="tx-mid"><span class="t">${esc(l.descricao||l.categoria||"Sem descrição")}</span>
-      <span class="m">${esc(l.categoria||"Sem categoria")}${forma?` · ${esc(forma)}`:""} ${extra}</span></span>
+      <span class="m">${l.auto?"Automático · ":""}${esc(l.categoria||"Sem categoria")}${forma?` · ${esc(forma)}`:""} ${extra}</span></span>
     <span class="tx-right"><span class="val ${rec?"pos":""}">${rec?"+ ":"− "}${fmt(l.valor)}</span>${whoTag(dono)}</span>
   </button>`;
 }
@@ -1877,6 +2050,8 @@ function chipify(sel, o={}){
   box.innerHTML=opts.map(x=>`<button type="button" class="chip ${x.value===sel.value?"on":""}" data-v="${esc(x.value)}">${o.icons?catIco(x.value,"sm"):""}<span>${esc(x.textContent)}</span></button>`).join("");
   box.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ sel.value=b.dataset.v; sel.dispatchEvent(new Event("change",{bubbles:true})); box.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b)); }));
 }
+function contarHero(){ const el=document.querySelector(".hero2-v[data-v]"); if(!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const alvo=+el.dataset.v, t0=performance.now(), dur=700; const passo=t=>{ const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3); el.textContent=fmt(alvo*e); if(k<1) requestAnimationFrame(passo); }; requestAnimationFrame(passo); }
 let toastT; function toast(msg){ let t=$(".toast"); if(!t){ t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); document.body.appendChild(t);} t.textContent=msg; clearTimeout(toastT); toastT=setTimeout(()=>t.remove(),2800); }
 
 const quemNovo = () => (S.contasAba||"casal")==="casal" ? "casal" : ((S.contasQuem===undefined ? euSou() : S.contasQuem) || euSou() || "a");
@@ -1891,6 +2066,7 @@ $("#main").addEventListener("click",e=>{
   if(e.target.closest("[data-logout-inline]")){ window.FB.signOut(window.FB.auth); return; }
   if(e.target.closest("[data-abrir-perfil]")){ perfilModal(); return; }
   if(e.target.closest("[data-essenciais]")){ essenciaisModal(); return; }
+  if(e.target.closest("[data-goto-rel]")){ location.hash="#relatorio"; return; }
   const nv=e.target.closest("[data-novo]"); if(nv){ txModal(null, nv.dataset.novo); return; }
   const gc=e.target.closest("[data-goto-cat]"); if(gc){ S.filt={tipo:"",quem:"",cat:gc.dataset.gotoCat,q:""}; location.hash="#lancamentos"; return; }
   const ct=e.target.closest("[data-cartao]"); if(ct){ cartaoModal(ct.dataset.cartao); return; }
