@@ -794,6 +794,21 @@ button:active,.tx:active,.venc:active,.cat-row:active,.goal:active,.wcard:active
 .wcard:last-child .wc-topv{visibility:hidden}
 :root[data-modo="claro"] .field .seg #t-d:checked + label{background:var(--forest);border-color:var(--forest);color:#fff}
 @media (max-width:820px){ .topbar{flex-wrap:nowrap} .hello b{font-size:20px} :root[data-modo="claro"] .bud input{border-radius:12px;background:var(--bg)} }
+.prev-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:var(--panel);border-radius:var(--r-md,18px);padding:14px 16px;margin-bottom:10px}
+.prev-top > div{display:grid;gap:3px}
+.prev-top > div span{font-size:12.5px;color:var(--faint)}
+.prev-top > div b{font:800 22px var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.prev-top > div.fim{text-align:right}
+.prev-top > div.fim b{color:var(--forest,var(--text))}
+.prev-top > div.fim.neg b{color:var(--red-soft)}
+.prev-top svg{width:22px;height:22px;color:var(--faint)}
+:root[data-modo="claro"] .prev-top{background:var(--forest)} :root[data-modo="claro"] .prev-top > div b{color:#fff} :root[data-modo="claro"] .prev-top > div.fim b{color:var(--accent)} :root[data-modo="claro"] .prev-top > div.fim.neg b{color:#ff8a78} :root[data-modo="claro"] .prev-top > div span,:root[data-modo="claro"] .prev-top svg{color:rgba(255,255,255,.6)}
+.prev-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;width:100%;color:inherit;font:inherit;cursor:pointer;transition:transform .18s}
+.prev-row:last-child{border-bottom:0}
+:root[data-modo="claro"] .prev-row{background:var(--panel);border:0;border-radius:var(--r-md,18px);padding:12px 14px}
+.prev-depois{font:600 11.5px var(--f-body);color:var(--muted);white-space:nowrap}
+.prev-depois.neg{color:var(--red-soft)}
+.prev-row:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -1224,6 +1239,20 @@ function render(){
 }
 
 
+// Linha do tempo do mês de uma pessoa (o que entra e sai do salário, com data)
+function eventosPessoa(k, mk, s){
+  const share = q => q==="casal" ? (k==="a"?s.ra:1-s.ra) : (q===k?1:0);
+  const ev=[];
+  for(const l of monthTx(mk)){ const v=+l.valor||0; if(!v) continue; const card=cardOf(l); const q=l.quem==="b"?"b":l.quem==="casal"?"casal":"a";
+    if(l.tipo==="Receita"){ if(l.auto==="vale") continue; if((q==="casal"?"a":q)===k) ev.push({data:l.data, nome:l.descricao||l.categoria, valor:v, cat:l.categoria||"Salário", tipo:l.auto==="salario"?"Salário":"Receita", id:l.id}); continue; }
+    if(card) continue; // cartão: sai na fatura; vale: sai do saldo do vale
+    if(l.auto){ const f=share(q); if(f) ev.push({data:l.data, nome:l.descricao, valor:-v*f, cat:l.categoria, tipo:(l.auto==="fixa"?"Conta fixa":"Parcela")+(q==="casal"?" · sua parte":""), id:l.id}); }
+    else { const p=q==="casal"?"a":q; if(p===k) ev.push({data:l.data, nome:l.descricao||l.categoria, valor:-v, cat:l.categoria, tipo:"Gasto à vista", id:l.id}); }
+  }
+  for(const c of cartoesDe(k,"credito")){ const v=faturaTotal(c,mk); if(v>0.004) ev.push({data:vencData(c,mk), nome:`Fatura ${c.nome}`, valor:-v, cat:"_cartao", tipo:"Fatura do cartão", fatura:c.id, mes:mk}); }
+  for(const m of S.metas) for(const d of metaLinha(m,mk).mov){ if(d.mes!==mk) continue; const f=share(d.quem||m.quem||"casal"); if(f) ev.push({data:d.data, nome:`Meta ${m.nome}`, valor:-(+d.valor||0)*f, cat:"_meta", tipo:+d.valor<0?"Retirada da meta":(d.auto?"Guardar todo mês":"Guardado na meta"), meta:m.id}); }
+  return ev.sort((a,b)=>a.data.localeCompare(b.data)||b.valor-a.valor);
+}
 function vPainel(){
   const s=summary(); const A=nome("a"),B=nome("b"); const mk=S.month; const mesNome=monthName(mk,{month:"long"});
   const me=euSou();
@@ -1231,22 +1260,54 @@ function vPainel(){
   // ---- Destaque pessoal: quanto sobra para você ----
   const pl = me ? s.plano[me] : {sal:s.plano.a.sal+s.plano.b.sal, extra:s.plano.a.extra+s.plano.b.extra, livre:s.plano.a.livre+s.plano.b.livre,
      fixas:s.plano.a.fixas+s.plano.b.fixas, parcelas:s.plano.a.parcelas+s.plano.b.parcelas, metas:s.plano.a.metas+s.plano.b.metas, gastos:s.plano.a.gastos+s.plano.b.gastos, faturas:s.plano.a.faturas+s.plano.b.faturas, acerto:0, vales:[...s.plano.a.vales,...s.plano.b.vales]};
-  const entra=pl.sal+pl.extra, saiu=entra-pl.livre, pctUso=entra>0?Math.min(1,Math.max(0,saiu/entra)):0;
+  const entra=pl.sal+pl.extra;
   const linha=(t,v,sinal="−")=>v?`<div class="hl-row"><span>${t}</span><b>${sinal} ${fmt(Math.abs(v))}</b></div>`:"";
-  const heroPessoal = entra>0 ? `<section class="hero2 ${pl.livre<0?"neg":""}">
-      <span class="hero2-lbl">${me?"Livre para você":"Livre para vocês"} em ${esc(mesNome)}</span>
-      <b class="hero2-v" data-v="${pl.livre}">${fmt(pl.livre)}</b>
-      <div class="hero2-bar"><i style="width:${(pctUso*100).toFixed(1)}%"></i></div>
-      <div class="hero2-chips"><span>Entrou <b>${fmt(entra)}</b></span><span>Saiu <b>${fmt(saiu)}</b></span></div>
-      <details class="hero2-det"><summary>De onde saiu</summary><div class="hl">
-        ${linha("Contas fixas",pl.fixas)}${linha("Parcelas",pl.parcelas)}${linha("Faturas de cartão",pl.faturas)}${linha("Gastos à vista",pl.gastos)}${pl.metas>0?linha("Guardado em metas",pl.metas):pl.metas<0?linha("Retirado de metas",pl.metas,"+"):""}
-        ${pl.acerto?`<div class="hl-row"><span>Acerto com ${esc(nome(outroDe(me)))}</span><b>${pl.acerto>0?"+":"−"} ${fmt(Math.abs(pl.acerto))}</b></div>`:""}
-        ${(pl.vales||[]).map(v=>`<div class="hl-row muted"><span>${esc(v.nome)} (vale)</span><b>saldo ${fmt(v.saldo)}</b></div>`).join("")}
-        <p class="hl-note">Compras no cartão saem quando a fatura vence. O que é pago com vale sai do saldo do vale.</p></div></details>
+  const quem = me ? [me] : ["a","b"];
+  const evs = quem.flatMap(k=>eventosPessoa(k,mk,s)).sort((a,b)=>a.data.localeCompare(b.data)||b.valor-a.valor);
+  const acertoFim = me ? pl.acerto : 0;
+  const hojeISO = todayISO(), ehAtual = mk===CUR(), passado = mk<CUR();
+  const corte = ehAtual ? hojeISO : passado ? "9999-12-31" : "0000-00-00";
+  const feitos = evs.filter(e=>e.data<=corte), aVir = evs.filter(e=>e.data>corte);
+  const somar = a => a.reduce((t,e)=>t+e.valor,0);
+  const saldoHoje = somar(feitos) + (passado ? acertoFim : 0);
+  const previsto = somar(evs) + acertoFim;
+  const entrouHoje = feitos.filter(e=>e.valor>0).reduce((t,e)=>t+e.valor,0), saiuHoje = -feitos.filter(e=>e.valor<0).reduce((t,e)=>t+e.valor,0);
+  const aVencer = -aVir.filter(e=>e.valor<0).reduce((t,e)=>t+e.valor,0), aReceber = aVir.filter(e=>e.valor>0).reduce((t,e)=>t+e.valor,0);
+  const heroV = ehAtual ? saldoHoje : previsto;
+  const heroLbl = ehAtual ? (me?"Seu saldo hoje":"Saldo de vocês hoje") : passado ? `Sobrou em ${mesNome}` : `Previsto para ${mesNome}`;
+  const pctUso = entrouHoje>0 ? Math.min(1,saiuHoje/entrouHoje) : 0;
+  const heroPessoal = entra>0 ? `<section class="hero2 ${heroV<0?"neg":""}">
+      <span class="hero2-lbl">${esc(heroLbl)}</span>
+      <b class="hero2-v" data-v="${heroV}">${fmt(heroV)}</b>
+      ${ehAtual?`<div class="hero2-bar"><i style="width:${(pctUso*100).toFixed(1)}%"></i></div>
+      <div class="hero2-chips"><span>Já entrou <b>${fmt(entrouHoje)}</b></span><span>Já saiu <b>${fmt(saiuHoje)}</b></span></div>
+      <p class="hl-note" style="margin:0">Só desconta o que já venceu até hoje. ${aVencer>0?`Ainda vão sair ${fmt(aVencer)} este mês.`:"Nada mais para vencer este mês."}</p>`
+      :`<div class="hero2-chips"><span>Entrou <b>${fmt(somar(evs.filter(e=>e.valor>0)))}</b></span><span>Saiu <b>${fmt(-somar(evs.filter(e=>e.valor<0)))}</b></span></div>`}
     </section>`
     : `<section class="hero2 vazio"><span class="hero2-lbl">Comece por aqui</span><b class="hero2-v sm">Cadastre ${me?"seu salário":"os salários"}</b>
-      <p class="hl-note" style="margin:6px 0 14px">Com o salário cadastrado, o app mostra quanto sobra no mês depois das contas, parcelas, faturas e do acerto.</p>
+      <p class="hl-note" style="margin:6px 0 14px">Com o salário cadastrado, o app mostra seu saldo do dia e a previsão do mês com cada conta no dia do vencimento.</p>
       <button class="btn" data-abrir-perfil>Abrir meu perfil</button></section>`;
+  // ---- Previsão do mês: saldo depois de cada conta, no dia do vencimento ----
+  let corr = ehAtual ? saldoHoje : 0;
+  const linhas = (ehAtual ? aVir : evs).map(e=>{ corr+=e.valor; return {...e, depois:corr}; });
+  if(acertoFim && !passado){ corr+=acertoFim; linhas.push({data:`${mk}-31`, nome:acertoFim>0?`Acerto: ${nome(outroDe(me))} te paga`:`Acerto: você paga ${nome(outroDe(me))}`, valor:acertoFim, cat:"_acerto", tipo:"Fim do mês", depois:corr, fim:true}); }
+  const prevRow = e => { const [st,cls]= e.fim ? ["Fim do mês","futuro"] : statusVenc(e.data);
+    const attrs = e.fatura ? `data-fatura="${esc(e.fatura)}" data-fm="${e.mes}"` : e.meta ? `data-meta="${esc(e.meta)}"` : e.id ? `data-edit="${esc(e.id)}"` : `data-goto-rel`;
+    return `<button class="prev-row" ${attrs}>${e.cat==="_acerto"?`<span class="cico" style="--c:#c3e21c" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg></span>`:catIco(e.cat)}
+      <span class="tx-mid"><span class="t">${esc(e.nome)}</span><span class="m">${e.fim?"Fim do mês":`Dia ${+e.data.slice(8)}`} · ${esc(e.tipo)}</span></span>
+      <span class="tx-right"><span class="val ${e.valor>0?"pos":""}">${e.valor>0?"+ ":"− "}${fmt(Math.abs(e.valor))}</span><span class="prev-depois ${e.depois<0?"neg":""}">fica ${fmt(e.depois)}</span></span></button>`; };
+  const previsao = entra>0 ? `<section class="card sec prev">
+      <h2>Previsão do mês <span class="sub">${ehAtual?"a partir de hoje":esc(mesNome)}</span></h2>
+      <div class="prev-top">
+        <div><span>${ehAtual?"Hoje":"Início do mês"}</span><b>${fmt(ehAtual?saldoHoje:0)}</b></div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <div class="fim ${previsto<0?"neg":""}"><span>Fim do mês</span><b>${fmt(previsto)}</b></div>
+      </div>
+      ${ehAtual&&(aVencer||aReceber)?`<p class="hl-note" style="margin:0 0 10px">${aReceber?`Ainda entram ${fmt(aReceber)}. `:""}${aVencer?`Ainda saem ${fmt(aVencer)}, cada conta no dia do vencimento.`:""}</p>`:""}
+      ${linhas.length?`<div class="tx-list">${linhas.slice(0,6).map(prevRow).join("")}</div>
+        ${linhas.length>6?`<details class="more"><summary>Ver mais ${linhas.length-6}</summary><div class="tx-list">${linhas.slice(6).map(prevRow).join("")}</div></details>`:""}`
+        :`<p class="hl-note">Não há mais nada para entrar ou sair neste mês.</p>`}
+    </section>` : "";
   // ---- Atalhos ----
   const atalhos = `<nav class="quick2" aria-label="Atalhos">
       <button data-novo="Despesa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Despesa</button>
@@ -1304,7 +1365,7 @@ function vPainel(){
     <div class="row-actions" style="justify-content:flex-start"><button class="btn" data-eusou="a"><span class="dot a"></span>Sou ${esc(A)}</button><button class="btn" data-eusou="b"><span class="dot b"></span>Sou ${esc(B)}</button></div></section>` : "";
   return `${pergunta}
   <div class="home-top">${heroPessoal}<div class="home-side">${atalhos}${acerto}</div></div>
-  ${venc}
+  ${previsao||venc}
   ${resumo}
   ${catSec}
   ${salarioCard(s)}
