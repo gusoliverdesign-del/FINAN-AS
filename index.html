@@ -847,6 +847,13 @@ button.sd-item{cursor:pointer}
 .sd-n{font-size:13px}
 .sd-n > :first-child,.sd-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sd-list{gap:3px}
+.vale-aviso{display:grid;gap:12px;background:var(--panel);border-radius:var(--r-lg,20px);padding:16px;border:2px dashed rgba(var(--accent-rgb),.6)}
+.va-txt{display:grid;gap:3px}
+.va-txt b{font:700 16px/1.25 var(--display)}
+.va-txt small{font-size:12.5px;color:var(--faint)}
+.va-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.va-form input{border:0;border-radius:14px;background:var(--bg);padding:12px 14px;font:600 16px var(--f-body);color:var(--text);min-width:0}
+.va-form input:focus{outline:2px solid var(--forest,var(--accent))}
 </style>
 </head>
 <body>
@@ -1175,11 +1182,15 @@ function limiteUsado(card){
     if(x.cartaoId===card.id && x.tipo==="Despesa" && x.data<=t && dueMonth(card,x.data)>=M0) u+=+x.valor||0; }
   return u;
 }
+// Vale: o valor da recarga muda todo mês. Vale o valor do mês; sem ele, o último informado antes; sem nenhum, o valor padrão
+function recargaDe(card, M){ const r=card.recargas||{}; if(r[M]!=null) return +r[M]||0;
+  const ant=Object.keys(r).filter(k=>k<M).sort().pop(); return ant ? (+r[ant]||0) : (+card.valor||0); }
+const recargaInformada = (card,M) => !!(card.recargas && card.recargas[M]!=null);
 // Vale: saldo = saldo inicial + recargas depois do cadastro - gastos pagos com o vale
 function valeRecargas(card, ateISO){
-  const desde=card.desde||todayISO(), v=+card.valor||0; if(!(v>0)) return [];
+  const desde=card.desde||todayISO();
   const out=[]; let M=monthKey(desde);
-  while(M<=monthKey(ateISO)){ const d=`${M}-${dd2(card.diaRecarga||1)}`; if(d>desde && d<=ateISO) out.push({data:d,valor:v}); M=addMonths(M,1); }
+  while(M<=monthKey(ateISO)){ const d=`${M}-${dd2(card.diaRecarga||1)}`, v=recargaDe(card,M); if(v>0 && d>desde && d<=ateISO) out.push({data:d,valor:v}); M=addMonths(M,1); }
   return out;
 }
 function valeGastos(card, deISO, ateISO){
@@ -1210,8 +1221,8 @@ function autoTx(mk){
     if(tp==="fixa" && fixaAtiva(d,mk)) out.push({id:`auto:div:${d.id}`,auto:"fixa",src:d.id,data,tipo:"Despesa",categoria:d.categoria||"Contas",descricao:d.nome,pagamento,cartaoId,valor:v,quem:q,divisao,dividir:d.dividir||"",essencial:true});
     if(tp==="parcelada"){ const ps=parcState(d,mk); if(ps.nMes>=1 && ps.nMes<=ps.t) out.push({id:`auto:div:${d.id}`,auto:"parcela",src:d.id,data,tipo:"Despesa",categoria:"Dívidas",descricao:`${d.nome} · parcela ${ps.nMes}/${ps.t}`,pagamento,cartaoId,valor:v,quem:q,divisao,dividir:d.dividir||"",essencial:true}); }
   }
-  for(const c of S.cartoes){ if(c.tipo!=="vale" || !(+c.valor>0)) continue; const d=`${mk}-${dd2(c.diaRecarga||1)}`;
-    if(d>(c.desde||"")) out.push({id:`auto:vale:${c.id}`,auto:"vale",src:c.id,data:d,tipo:"Receita",categoria:"Outros",descricao:`Recarga ${c.nome}`,pagamento:c.nome,valor:+c.valor,quem:c.dono,divisao:"individual"}); }
+  for(const c of S.cartoes){ if(c.tipo!=="vale" || !(recargaDe(c,mk)>0)) continue; const d=`${mk}-${dd2(c.diaRecarga||1)}`;
+    if(d>(c.desde||"")) out.push({id:`auto:vale:${c.id}`,auto:"vale",src:c.id,data:d,tipo:"Receita",categoria:"Outros",descricao:`Recarga ${c.nome}`,pagamento:c.nome,valor:recargaDe(c,mk),quem:c.dono,divisao:"individual"}); }
   return out;
 }
 function monthTx(mk=S.month){ return [...S.lanc.filter(l=>monthKey(l.data)===mk), ...autoTx(mk)]; }
@@ -1409,7 +1420,11 @@ function vPainel(){
       <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Receitas</span><span><i class="sw" style="background:var(--red)"></i>Despesas</span></div></section>`;
   const pergunta = S.mode==="db" && !me ? `<section class="card quem-sou"><div><span class="eyebrow">Só falta uma coisa</span><h2>Quem está usando este acesso?</h2><p>O app fica com a sua cor e mostra o que sobra para você.</p></div>
     <div class="row-actions" style="justify-content:flex-start"><button class="btn" data-eusou="a"><span class="dot a"></span>Sou ${esc(A)}</button><button class="btn" data-eusou="b"><span class="dot b"></span>Sou ${esc(B)}</button></div></section>` : "";
-  return `${pergunta}
+  const valesPend = mk===CUR() ? S.cartoes.filter(c=>c.tipo==="vale" && (!me || c.dono===me) && !recargaInformada(c,mk) && todayISO()>=`${mk}-${dd2(c.diaRecarga||1)}`) : [];
+  const avisoVale = S.readOnly ? "" : valesPend.map(c=>`<section class="vale-aviso">
+      <div class="va-txt"><b>Quanto caiu no ${esc(c.nome)} em ${esc(mesNome)}?</b><small>O vale muda de valor todo mês. Usando ${fmt(recargaDe(c,mk))} até você informar.</small></div>
+      <div class="va-form"><input id="va-${esc(c.id)}" inputmode="decimal" placeholder="${String(recargaDe(c,mk)||"").replace(".",",")||"0,00"}" aria-label="Valor da recarga de ${esc(mesNome)}"><button class="btn primary" data-vale-rec="${esc(c.id)}">Salvar</button></div></section>`).join("");
+  return `${pergunta}${avisoVale}
   <div class="home-top">${heroPessoal}<div class="home-side">${atalhos}${acerto}</div></div>
   ${previsao||venc}
   ${resumo}
@@ -1941,7 +1956,7 @@ function pagOptions(selVal, incluirVales=true, semCartaoTxt){
     + (incluirVales&&vales.length?`<optgroup label="Vales">${vales.map(c=>opt("card:"+c.id,`${c.nome} · ${nome(c.dono)}`)).join("")}</optgroup>`:"");
 }
 function cartaoResumo(c){
-  if(c.tipo==="vale"){ const sd=valeSaldo(c); return `Saldo ${fmt(sd)} · recarga de ${fmt(c.valor)} todo dia ${esc(c.diaRecarga||1)}`; }
+  if(c.tipo==="vale"){ const sd=valeSaldo(c); return `Saldo ${fmt(sd)} · recarga de ${fmt(recargaDe(c,CUR()))} todo dia ${esc(c.diaRecarga||1)}`; }
   const M=proximaFatura(c); return `Fatura de ${monthName(M,{month:"short"}).replace(".","")}: ${fmt(faturaTotal(c,M))} · vence ${fmtData(vencData(c,M))}`;
 }
 function cartoesAjustes(){
@@ -1949,7 +1964,7 @@ function cartoesAjustes(){
   const estilos=["wc-lime","wc-cream","wc-forest"];
   const card=(c,i)=>{ const st=estilos[i%3];
     let meio, base;
-    if(c.tipo==="vale"){ const sd=valeSaldo(c); meio=`<span class="wc-lbl">Saldo do vale</span><b class="wc-v">${fmt(sd)}</b>`; base=`<span>Recarga ${fmt(c.valor)} · dia ${esc(c.diaRecarga||1)}</span>`; }
+    if(c.tipo==="vale"){ const sd=valeSaldo(c); meio=`<span class="wc-lbl">Saldo do vale</span><b class="wc-v">${fmt(sd)}</b>`; base=`<span>Recarga de ${esc(monthName(S.month,{month:"short"}).replace(".",""))}: ${fmt(recargaDe(c,S.month))}${recargaInformada(c,S.month)?"":" (atualize)"} · dia ${esc(c.diaRecarga||1)}</span>`; }
     else { const M=proximaFatura(c), tot=faturaTotal(c,M), lim=+c.limite||0, usado=lim?limiteUsado(c):0;
       meio=`<span class="wc-lbl">Fatura de ${esc(monthName(M,{month:"long"}))}</span><b class="wc-v">${fmt(tot)}</b>`;
       base=`<span>Vence ${fmtData(vencData(c,M))} · fecha dia ${esc(c.fechamento)}</span>${lim?`<span>Livre ${fmt(Math.max(0,lim-usado))}</span>`:""}`; }
@@ -1980,10 +1995,11 @@ function cartaoModal(id, tipoNovo){
       <div class="field t-c"><label for="c-fecha">Dia do fechamento</label><input id="c-fecha" inputmode="numeric" maxlength="2" placeholder="Ex.: 3" value="${esc(c.fechamento||"")}"></div>
       <div class="field t-c"><label for="c-venc">Dia do vencimento</label><input id="c-venc" inputmode="numeric" maxlength="2" placeholder="Ex.: 10" value="${esc(c.vencimento||"")}"></div>
       <div class="field full t-c"><div class="help" id="c-help-c">Compras feitas a partir do dia do fechamento entram na fatura seguinte. Cada fatura sai do salário do dono no dia do vencimento.</div></div>
-      <div class="field t-v"><label for="c-val">Recarga mensal (R$)</label><input id="c-val" inputmode="decimal" placeholder="0,00" value="${n(c.valor)}"></div>
+      <div class="field t-v"><label for="c-val">Recarga de ${esc(monthName(S.month,{month:"long"}))} (R$)</label><input id="c-val" inputmode="decimal" placeholder="0,00" value="${ex&&c.tipo==="vale"?n(recargaDe(c,S.month)):n(c.valor)}"></div>
       <div class="field t-v"><label for="c-dia">Dia da recarga</label><input id="c-dia" inputmode="numeric" maxlength="2" placeholder="Ex.: 1" value="${esc(c.diaRecarga||"")}"></div>
       <div class="field t-v"><label for="c-saldo">${ex?"Saldo no cadastro (R$)":"Saldo atual (R$)"}</label><input id="c-saldo" inputmode="decimal" placeholder="0,00" value="${n(c.saldoInicial)}"></div>
-      <div class="field full t-v"><div class="help">O vale recebe a recarga todo mês no dia escolhido. O que for pago com ele sai do saldo do vale, não do salário.</div></div>
+      <div class="field full t-v"><div class="help">O valor da recarga muda todo mês: informe o valor de cada mês. Ele continua valendo nos meses seguintes até você mudar. O que for pago com o vale sai do saldo do vale, não do salário.</div></div>
+      ${ex&&c.tipo==="vale"&&c.recargas&&Object.keys(c.recargas).length?`<div class="field full t-v"><span class="lbl">Recargas informadas</span><div class="meta-hist">${Object.keys(c.recargas).sort().reverse().slice(0,8).map(M=>`<div class="mh-row"><span>${esc(cap(monthName(M)))}</span><b>${fmt(c.recargas[M])}</b><span></span></div>`).join("")}</div></div>`:""}
       <div class="full err" id="c-err" hidden></div>
     </form>
     <div class="sheet-actions"><div>${ex&&!ro?`<button class="btn danger" id="c-del">Excluir</button>`:""}</div>
@@ -1999,8 +2015,9 @@ function cartaoModal(id, tipoNovo){
         if(!F||!V){ e.hidden=false; e.textContent="Informe o dia do fechamento e o dia do vencimento (de 1 a 31)."; return; }
         Object.assign(doc,{limite:m($("#c-lim").value), fechamento:F, vencimento:V}); }
       else { const v=m($("#c-val").value), D=dia($("#c-dia").value);
-        if(!v||!D){ e.hidden=false; e.textContent="Informe o valor da recarga mensal e o dia da recarga."; return; }
-        Object.assign(doc,{valor:v, diaRecarga:D, saldoInicial:m($("#c-saldo").value), desde: ex?.desde || todayISO()}); }
+        if(!v||!D){ e.hidden=false; e.textContent="Informe o valor da recarga deste mês e o dia da recarga."; return; }
+        const rec={...((ex&&ex.recargas)||{}), [S.month]:v};
+        Object.assign(doc,{valor:v, recargas:rec, diaRecarga:D, saldoInicial:m($("#c-saldo").value), desde: ex?.desde || todayISO()}); }
       try{ await put("cartoes", ex?ex.id:newId(), doc); closeModal(); toast(t==="vale"?"Vale salvo":"Cartão salvo"); }catch(x){} };
     $("#c-save")?.addEventListener("click",save); $("#cf").addEventListener("submit",ev=>{ev.preventDefault();save();});
     const b=$("#c-del"); b && armDelete(b, async()=>{ try{ await del("cartoes",ex.id); closeModal(); toast("Excluído. Compras feitas com ele passam a contar como pagas à vista."); }catch(x){} });
@@ -2017,7 +2034,7 @@ function faturasSecao(){
       <div class="meta"><span>Vence ${fmtData(vencData(c,M))} · fecha ${fmtData(fechaData(c,M))}</span><span class="status ${st[s][1]}">${st[s][0]}</span></div>
       ${lim?`<div class="track"><div class="fill" style="width:${(pct*100).toFixed(1)}%"></div></div><div class="meta"><span>Usado ${fmt(usado)} de ${fmt(lim)}</span><span>Disponível ${fmt(Math.max(0,lim-usado))}</span></div>`:""}
       <div class="meta prox-fat">${prox.map(x=>`<span>${esc(monthName(x.m,{month:"short"}).replace(".",""))} <b>${fmt(x.v)}</b></span>`).join("")}</div></button>`; };
-  const valeCard=c=>{ const sd=valeSaldo(c), gm=valeGastos(c, `${CUR()}-01`<(c.desde||"")?c.desde:`${CUR()}-01`, todayISO()), v=+c.valor||0, pct=v?Math.max(0,Math.min(1,sd/v)):0;
+  const valeCard=c=>{ const sd=valeSaldo(c), gm=valeGastos(c, `${CUR()}-01`<(c.desde||"")?c.desde:`${CUR()}-01`, todayISO()), v=recargaDe(c,CUR()), pct=v?Math.max(0,Math.min(1,sd/v)):0;
     return `<button class="goal own-${c.dono==="b"?"b":"a"}" data-cartao="${esc(c.id)}"><div class="meta" style="color:var(--text)"><h3>${esc(c.nome)}</h3>${quemChip(c.dono)}</div>
       <div class="big ${sd<0?"neg":""}">${fmt(sd)} <small>saldo do vale</small></div>
       <div class="track"><div class="fill" style="width:${(pct*100).toFixed(1)}%"></div></div>
@@ -2082,7 +2099,7 @@ function vRel(){
   const pagouTab = `<div class="rel-rows">${["a","b"].map(k=>bloco(chip(k),R.pagou[k])).join("")}</div>
     <p class="rel-note">Inclui o que cada um pagou pelo casal ou pelo outro. A diferença volta no acerto do mês: ${(()=>{ const s=summary(mk); return Math.abs(s.saldoA)<.01?"vocês estão quites.":`${esc(s.saldoA>0?B:A)} deve ${fmt(Math.abs(s.saldoA))} para ${esc(s.saldoA>0?A:B)}.`; })()}</p>`;
   const cards = S.cartoes.length ? `<section class="card"><h2>Cartões e vales no mês</h2><div class="rel-rows">${S.cartoes.map(c=>`<div class="rel-row"><div class="rel-head"><span><b class="rel-nome">${esc(c.nome)}</b> ${chip(c.dono)}</span><b>${fmt(R.cartoesMes[c.id]||0)}</b></div>
-      ${split(c.tipo==="credito"?[["Usado no mês",fmt(R.cartoesMes[c.id]||0)],["Fatura que vence no mês",fmt(faturaTotal(c,mk))],["Limite livre",+c.limite?fmt(Math.max(0,+c.limite-limiteUsado(c))):"—"]]:[["Usado no mês",fmt(R.cartoesMes[c.id]||0)],["Saldo do vale",fmt(valeSaldo(c,fimDoMes(mk)))],["Recarga mensal",fmt(c.valor)]])}</div>`).join("")}</div>
+      ${split(c.tipo==="credito"?[["Usado no mês",fmt(R.cartoesMes[c.id]||0)],["Fatura que vence no mês",fmt(faturaTotal(c,mk))],["Limite livre",+c.limite?fmt(Math.max(0,+c.limite-limiteUsado(c))):"—"]]:[["Usado no mês",fmt(R.cartoesMes[c.id]||0)],["Saldo do vale",fmt(valeSaldo(c,fimDoMes(mk)))],["Recarga do mês",fmt(recargaDe(c,mk))]])}</div>`).join("")}</div>
     <p class="rel-note">"Usado no mês" é o que foi comprado com cada cartão no mês (compras parceladas contam inteiras no mês da compra). A fatura é o que sai do salário no vencimento.</p></section>` : "";
   const cats=Object.entries(R.cat).map(([c,o])=>[c,o,o.a+o.b+o.casal]).sort((x,y)=>y[2]-x[2]);
   const catTab = cats.length ? `<div class="rel-rows">${cats.map(([c,o,t])=>`<div class="rel-row"><div class="rel-head"><button class="cat-link" data-goto-cat="${esc(c)}">${esc(c)}</button><b>${fmt(t)}</b></div>${split([[A,vv(o.a)],[B,vv(o.b)],["Do casal",vv(o.casal)]])}</div>`).join("")}</div>`
@@ -2217,6 +2234,10 @@ $("#main").addEventListener("click",e=>{
   if(e.target.closest("[data-abrir-perfil]")){ perfilModal(); return; }
   if(e.target.closest("[data-essenciais]")){ essenciaisModal(); return; }
   if(e.target.closest("[data-goto-rel]")){ location.hash="#relatorio"; return; }
+  const vr=e.target.closest("[data-vale-rec]"); if(vr){ const c=cardById(vr.dataset.valeRec); if(!c) return; const inp=document.getElementById("va-"+c.id); const v=parseMoney(inp.value||inp.placeholder);
+    if(!(v>0)){ toast("Informe o valor que caiu no vale."); inp.focus(); return; }
+    const {id,...doc}=c; doc.recargas={...(c.recargas||{}), [S.month]:Math.round(v*100)/100}; doc.valor=doc.recargas[S.month];
+    put("cartoes", c.id, doc).then(()=>toast(`Recarga de ${monthName(S.month,{month:"long"})} salva`)).catch(()=>{}); return; }
   const nv=e.target.closest("[data-novo]"); if(nv){ txModal(null, nv.dataset.novo); return; }
   const gc=e.target.closest("[data-goto-cat]"); if(gc){ S.filt={tipo:"",quem:"",cat:gc.dataset.gotoCat,q:""}; location.hash="#lancamentos"; return; }
   const ct=e.target.closest("[data-cartao]"); if(ct){ cartaoModal(ct.dataset.cartao); return; }
