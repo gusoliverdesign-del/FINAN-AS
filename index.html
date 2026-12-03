@@ -1109,10 +1109,14 @@ async function initStore(){
 
 function pickMonth(){
   if(S.monthPicked) return;
-  const cur = monthKey(todayISO());
-  if(S.lanc.some(l=>monthKey(l.data)===cur) || !S.lanc.length){ S.month=cur; return; }
-  S.month = S.lanc.map(l=>monthKey(l.data)).sort().pop();
+  S.month = monthKey(todayISO());
 }
+// Ao voltar para o app depois de um tempo fora, abre de novo no mês atual
+let __saiuEm=0;
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){ __saiuEm=Date.now(); return; }
+  if(__saiuEm && Date.now()-__saiuEm > 5*60*1000 && S.month!==monthKey(todayISO())){ S.month=monthKey(todayISO()); S.monthPicked=false; render(); }
+});
 
 // ---------- Cálculos ----------
 const semAcento = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
