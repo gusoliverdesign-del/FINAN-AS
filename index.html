@@ -1207,8 +1207,8 @@ function autoTx(mk){
   for(const d of S.dividas){ const tp=divTipo(d), v=+d.parcela||0; if(!(v>0)) continue;
     const data=`${mk}-${pad(Math.min(28,Math.max(1,+d.vencimento||1)))}`, q=d.quem||"casal", divisao=q==="casal"?"casal":"individual";
     const cc=cardById(d.cartaoId), cartaoId=cc?cc.id:"", pagamento=cc?cc.nome:"Automático";
-    if(tp==="fixa" && fixaAtiva(d,mk)) out.push({id:`auto:div:${d.id}`,auto:"fixa",src:d.id,data,tipo:"Despesa",categoria:d.categoria||"Contas",descricao:d.nome,pagamento,cartaoId,valor:v,quem:q,divisao,essencial:true});
-    if(tp==="parcelada"){ const ps=parcState(d,mk); if(ps.nMes>=1 && ps.nMes<=ps.t) out.push({id:`auto:div:${d.id}`,auto:"parcela",src:d.id,data,tipo:"Despesa",categoria:"Dívidas",descricao:`${d.nome} · parcela ${ps.nMes}/${ps.t}`,pagamento,cartaoId,valor:v,quem:q,divisao,essencial:true}); }
+    if(tp==="fixa" && fixaAtiva(d,mk)) out.push({id:`auto:div:${d.id}`,auto:"fixa",src:d.id,data,tipo:"Despesa",categoria:d.categoria||"Contas",descricao:d.nome,pagamento,cartaoId,valor:v,quem:q,divisao,dividir:d.dividir||"",essencial:true});
+    if(tp==="parcelada"){ const ps=parcState(d,mk); if(ps.nMes>=1 && ps.nMes<=ps.t) out.push({id:`auto:div:${d.id}`,auto:"parcela",src:d.id,data,tipo:"Despesa",categoria:"Dívidas",descricao:`${d.nome} · parcela ${ps.nMes}/${ps.t}`,pagamento,cartaoId,valor:v,quem:q,divisao,dividir:d.dividir||"",essencial:true}); }
   }
   for(const c of S.cartoes){ if(c.tipo!=="vale" || !(+c.valor>0)) continue; const d=`${mk}-${dd2(c.diaRecarga||1)}`;
     if(d>(c.desde||"")) out.push({id:`auto:vale:${c.id}`,auto:"vale",src:c.id,data:d,tipo:"Receita",categoria:"Outros",descricao:`Recarga ${c.nome}`,pagamento:c.nome,valor:+c.valor,quem:c.dono,divisao:"individual"}); }
@@ -1219,34 +1219,38 @@ function summary(mk=S.month){
   const tx=monthTx(mk); let rec=0,desp=0,ess=0; const cat={}; const rA={a:0,b:0}; const pago={a:0,b:0}; const ind={a:0,b:0};
   const pelo={a:0,b:0}, sal={a:0,b:0}, extra={a:0,b:0}, fix={a:0,b:0,casal:0}, parc={a:0,b:0,casal:0}, indMan={a:0,b:0};
   const caixa={a:0,b:0}, noCartao={a:0,b:0}, noVale={a:0,b:0}, recVale={a:0,b:0};
-  for(const l of tx){ const v=Number(l.valor)||0; const q=l.quem==="b"?"b":l.quem==="casal"?"casal":"a"; const card=cardOf(l);
-    if(l.tipo==="Receita"){ const p=q==="casal"?"a":q; rec+=v; if(l.auto==="vale"){ recVale[p]+=v; continue; } rA[p]+=v; if(l.auto==="salario") sal[p]+=v; else extra[p]+=v; continue; }
+  for(const l of tx){ if(l.tipo!=="Receita") continue; const v=Number(l.valor)||0; const q=l.quem==="b"?"b":l.quem==="casal"?"casal":"a"; const p=q==="casal"?"a":q;
+    rec+=v; if(l.auto==="vale"){ recVale[p]+=v; continue; } rA[p]+=v; if(l.auto==="salario") sal[p]+=v; else extra[p]+=v; }
+  const raProp = rA.a+rA.b>0 ? rA.a/(rA.a+rA.b) : .5;
+  const fracA = it => { const m=(it&&it.dividir) || (S.config.divisao==="proporcional"?"proporcional":"metade"); return m==="proporcional"?raProp:.5; };
+  const fixC={a:0,b:0}, parcC={a:0,b:0}; let parteA=0, parteB=0;
+  for(const l of tx){ if(l.tipo==="Receita") continue; const v=Number(l.valor)||0; const q=l.quem==="b"?"b":l.quem==="casal"?"casal":"a"; const card=cardOf(l);
     desp+=v; if(l.essencial) ess+=v; { const ck=normCat(l.categoria); cat[ck]=(cat[ck]||0)+v; }
     if(card){ (card.tipo==="vale"?noVale:noCartao)[card.dono]+=v; }
     if(l.auto){
-      if(!card){ (l.auto==="fixa"?fix:parc)[q]+=v; if(q!=="casal") ind[q]+=v; }
-      else { const p=card.dono; if(q==="casal") pago[p]+=v; else if(q!==p){ pelo[p]+=v; ind[q]+=v; } else ind[q]+=v; }
+      if(!card){ if(q==="casal"){ const fa=fracA(l), C=l.auto==="fixa"?fixC:parcC; C.a+=v*fa; C.b+=v*(1-fa); (l.auto==="fixa"?fix:parc).casal+=v; } else { (l.auto==="fixa"?fix:parc)[q]+=v; ind[q]+=v; } }
+      else { const p=card.dono; if(q==="casal"){ pago[p]+=v; const fa=fracA(l); parteA+=v*fa; parteB+=v*(1-fa); } else if(q!==p){ pelo[p]+=v; ind[q]+=v; } else ind[q]+=v; }
     } else {
       const p = card ? card.dono : (q==="casal"?"a":q);
       if(l.divisao==="individual"){ ind[p]+=v; indMan[p]+=v; }
       else if(l.divisao==="outro"){ const o=outroDe(p); pelo[p]+=v; ind[o]+=v; indMan[o]+=v; }
-      else pago[p]+=v;
+      else { pago[p]+=v; const fa=fracA(l); parteA+=v*fa; parteB+=v*(1-fa); }
       if(!card) caixa[p]+=v;
     }
   }
   const comp = pago.a+pago.b;
-  let ra = .5; if(S.config.divisao==="proporcional" && rA.a+rA.b>0) ra = rA.a/(rA.a+rA.b);
-  const parteA = comp*ra, parteB = comp-parteA; const saldoA = pago.a-parteA + pelo.a - pelo.b;
-  const share = k => k==="a"?ra:1-ra;
+  const ra = S.config.divisao==="proporcional" ? raProp : .5;
+  const saldoA = pago.a-parteA + pelo.a - pelo.b;
+  const share = (k,it) => { const fa=fracA(it); return k==="a"?fa:1-fa; };
   const metasMes = metasNoMes(mk, share);
   const plano = k => {
-    const fixas=fix[k]+fix.casal*share(k), parcelas=parc[k]+parc.casal*share(k), metas=metasMes[k], gastos=caixa[k];
+    const fixas=fix[k]+fixC[k], parcelas=parc[k]+parcC[k], metas=metasMes[k], gastos=caixa[k];
     const faturas=cartoesDe(k,"credito").reduce((t,c)=>t+faturaTotal(c,mk),0);
     const acerto = k==="a" ? saldoA : -saldoA;
     const vales = cartoesDe(k,"vale").map(c=>({nome:c.nome, saldo:valeSaldo(c,fimDoMes(mk))}));
     const entra=sal[k]+extra[k];
     return {sal:sal[k],extra:extra[k],fixas,parcelas,metas,gastos,faturas,acerto,vales,noVale:noVale[k],livre:entra-fixas-parcelas-metas-gastos-faturas+acerto}; };
-  return {tx,rec,desp,ess,saldo:rec-desp,cat,rA,pago,pelo,ind,comp,ra,parteA,parteB,saldoA,noCartao,noVale,plano:{a:plano("a"),b:plano("b")}};
+  return {tx,rec,desp,ess,saldo:rec-desp,cat,rA,pago,pelo,ind,comp,ra,raProp,fracA,parteA,parteB,saldoA,noCartao,noVale,plano:{a:plano("a"),b:plano("b")}};
 }
 
 // ---------- Render ----------
@@ -1283,16 +1287,16 @@ function render(){
 
 // Linha do tempo do mês de uma pessoa (o que entra e sai do salário, com data)
 function eventosPessoa(k, mk, s){
-  const share = q => q==="casal" ? (k==="a"?s.ra:1-s.ra) : (q===k?1:0);
+  const share = (q,it) => q==="casal" ? (k==="a"?s.fracA(it):1-s.fracA(it)) : (q===k?1:0);
   const ev=[];
   for(const l of monthTx(mk)){ const v=+l.valor||0; if(!v) continue; const card=cardOf(l); const q=l.quem==="b"?"b":l.quem==="casal"?"casal":"a";
     if(l.tipo==="Receita"){ if(l.auto==="vale") continue; if((q==="casal"?"a":q)===k) ev.push({data:l.data, nome:l.descricao||l.categoria, valor:v, cat:l.categoria||"Salário", tipo:l.auto==="salario"?"Salário":"Receita", id:l.id}); continue; }
     if(card) continue; // cartão: sai na fatura; vale: sai do saldo do vale
-    if(l.auto){ const f=share(q); if(f) ev.push({data:l.data, nome:l.descricao, valor:-v*f, cat:l.categoria, tipo:(l.auto==="fixa"?"Conta fixa":"Parcela")+(q==="casal"?" · sua parte":""), id:l.id}); }
+    if(l.auto){ const f=share(q,l); if(f) ev.push({data:l.data, nome:l.descricao, valor:-v*f, cat:l.categoria, tipo:(l.auto==="fixa"?"Conta fixa":"Parcela")+(q==="casal"?" · sua parte":""), id:l.id}); }
     else { const p=q==="casal"?"a":q; if(p===k) ev.push({data:l.data, nome:l.descricao||l.categoria, valor:-v, cat:l.categoria, tipo:"Gasto à vista", id:l.id}); }
   }
   for(const c of cartoesDe(k,"credito")){ const v=faturaTotal(c,mk); if(v>0.004) ev.push({data:vencData(c,mk), nome:`Fatura ${c.nome}`, valor:-v, cat:"_cartao", tipo:"Fatura do cartão", fatura:c.id, mes:mk}); }
-  for(const m of S.metas) for(const d of metaLinha(m,mk).mov){ if(d.mes!==mk) continue; const f=share(d.quem||m.quem||"casal"); if(f) ev.push({data:d.data, nome:`Meta ${m.nome}`, valor:-(+d.valor||0)*f, cat:"_meta", tipo:+d.valor<0?"Retirada da meta":(d.auto?"Guardar todo mês":"Guardado na meta"), meta:m.id}); }
+  for(const m of S.metas) for(const d of metaLinha(m,mk).mov){ if(d.mes!==mk) continue; const f=share(d.quem||m.quem||"casal",m); if(f) ev.push({data:d.data, nome:`Meta ${m.nome}`, valor:-(+d.valor||0)*f, cat:"_meta", tipo:+d.valor<0?"Retirada da meta":(d.auto?"Guardar todo mês":"Guardado na meta"), meta:m.id}); }
   return ev.sort((a,b)=>a.data.localeCompare(b.data)||b.valor-a.valor);
 }
 function vPainel(){
@@ -1363,7 +1367,7 @@ function vPainel(){
   else if(quites){ acTit="Vocês estão quites"; acSub=`Gastos do casal: ${fmt(s.comp)}.`; acCls="ok"; }
   else { const dev=s.saldoA>0?"b":"a", cred=outroDe(dev);
     acTit = me===dev ? `Você deve ${fmt(Math.abs(s.saldoA))} para ${esc(nome(cred))}` : me===cred ? `${esc(nome(dev))} te deve ${fmt(Math.abs(s.saldoA))}` : `${esc(nome(dev))} deve ${fmt(Math.abs(s.saldoA))} para ${esc(nome(cred))}`;
-    acSub = [s.comp?`Gastos do casal: ${fmt(s.comp)} (${S.config.divisao==="proporcional"?"pela renda":"meio a meio"})`:"", s.pelo.a?`${esc(A)} pagou ${fmt(s.pelo.a)} por ${esc(B)}`:"", s.pelo.b?`${esc(B)} pagou ${fmt(s.pelo.b)} por ${esc(A)}`:""].filter(Boolean).join(" · ");
+    acSub = [s.comp?`Gastos do casal: ${fmt(s.comp)}`:"", s.pelo.a?`${esc(A)} pagou ${fmt(s.pelo.a)} por ${esc(B)}`:"", s.pelo.b?`${esc(B)} pagou ${fmt(s.pelo.b)} por ${esc(A)}`:""].filter(Boolean).join(" · ");
     acCls = me===dev ? "deve" : "recebe"; }
   const acerto = `<section class="acerto2 ${acCls}" data-goto-rel role="button" tabindex="0"><div class="ac-ico">${acCls==="ok"?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>'}</div>
       <div class="ac-txt"><span class="hero2-lbl">Acerto do casal</span><b>${acTit}</b><small>${acSub}</small></div><span class="ac-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></section>`;
@@ -1541,7 +1545,7 @@ function salarioCard(s){
       return `<details class="sal-det"><summary class="sal-row"><span>${titulo} <i class="sd-q">${itens.length}</i></span><span class="num ${cls}">${val}</span></summary><div class="sd-list">${itens.map(item).join("")}</div></details>`; };
     // acerto detalhado
     const parte = k==="a"?s.parteA:s.parteB, pagou=s.pago[k], pelo=s.pelo[k], peloOutro=s.pelo[outroDe(k)];
-    const acItens = [s.comp?`<div class="sd-item"><span class="sd-n">Parte de ${esc(nome(k))} nos gastos do casal<small>${fmt(s.comp)} no total, ${S.config.divisao==="proporcional"?"pela renda":"meio a meio"}</small></span><b>− ${fmt(parte)}</b></div>`:"",
+    const acItens = [s.comp?`<div class="sd-item"><span class="sd-n">Parte de ${esc(nome(k))} nos gastos do casal<small>${fmt(s.comp)} no total, cada gasto com a sua divisão</small></span><b>− ${fmt(parte)}</b></div>`:"",
       pagou?`<div class="sd-item"><span class="sd-n">${esc(nome(k))} pagou gastos do casal<small>a parte do outro volta no acerto</small></span><b class="pos">+ ${fmt(pagou)}</b></div>`:"",
       pelo?`<div class="sd-item"><span class="sd-n">${esc(nome(k))} pagou por ${esc(nome(outroDe(k)))}<small>o valor inteiro volta no acerto</small></span><b class="pos">+ ${fmt(pelo)}</b></div>`:"",
       peloOutro?`<div class="sd-item"><span class="sd-n">${esc(nome(outroDe(k)))} pagou por ${esc(nome(k))}<small>o valor inteiro é devolvido</small></span><b>− ${fmt(peloOutro)}</b></div>`:""].filter(Boolean);
@@ -1606,6 +1610,7 @@ function txModal(id, tipoNovo){
         <input type="radio" name="div" id="d-c" value="casal" ${!["individual","outro"].includes(d.divisao)?"checked":""}><label for="d-c">Do casal</label>
         <input type="radio" name="div" id="d-o" value="outro" ${d.divisao==="outro"?"checked":""}><label for="d-o" id="d-o-l">É do outro</label></div>
         <div class="help" id="div-help"></div></div>
+      ${divSeg("tdiv", d.dividir||divPadrao())}
       <div class="field desp-only"><span class="lbl">Essencial?</span><div class="seg">
         <input type="radio" name="ess" id="e-s" value="1" ${d.essencial?"checked":""}><label for="e-s">Sim</label>
         <input type="radio" name="ess" id="e-n" value="0" ${!d.essencial?"checked":""}><label for="e-n">Não</label></div></div>
@@ -1635,6 +1640,7 @@ function txModal(id, tipoNovo){
       ht.textContent=h; $("#card-help").hidden=!h; };
     form.querySelectorAll("[name=tipo]").forEach(r=>r.addEventListener("change",()=>{ const t=form.querySelector("[name=tipo]:checked").value; const cur=form.querySelector("#f-cat").value; form.querySelector("#f-cat").innerHTML=(t==="Receita"?CAT_REC:CAT_DESP).map(c=>`<option ${cur===c?"selected":""}>${esc(c)}</option>`).join(""); sync(); }));
     $("#f-pag").addEventListener("change",sync); ["f-parc","f-data"].forEach(i=>$("#"+i).addEventListener("change",sync)); $("#f-valor").addEventListener("input",sync); form.querySelectorAll("[name=quem],[name=div]").forEach(r=>r.addEventListener("change",sync)); sync();
+    divLigar(ov,"tdiv",()=>parseMoney($("#f-valor").value)||0,()=>form.querySelector("[name=tipo]:checked").value!=="Receita" && (form.querySelector("[name=div]:checked")||{}).value==="casal");
     const catSel=form.querySelector("#f-cat"); chipify(catSel,{icons:true,cls:"chips-cat"}); chipify($("#f-pag"),{cls:"chips-pag"}); chipify($("#f-parc"),{cls:"chips-pag"});
     form.querySelectorAll("[name=tipo]").forEach(r=>r.addEventListener("change",()=>chipify(form.querySelector("#f-cat"),{icons:true,cls:"chips-cat"})));
     if(ro) form.querySelectorAll("input,select").forEach(i=>i.disabled=true);
@@ -1646,6 +1652,7 @@ function txModal(id, tipoNovo){
       const doc={ data:$("#f-data").value, tipo, categoria:form.querySelector("#f-cat").value, descricao:$("#f-desc").value.trim()||form.querySelector("#f-cat").value, pagamento:(()=>{ const pv=$("#f-pag").value, cc=pv.startsWith("card:")?cardById(pv.slice(5)):null; return cc?cc.nome:pv; })(), cartaoId:(()=>{ const pv=$("#f-pag").value; return pv.startsWith("card:")&&cardById(pv.slice(5))?pv.slice(5):""; })(), parcelas:(()=>{ const pv=$("#f-pag").value, cc=pv.startsWith("card:")?cardById(pv.slice(5)):null; return cc&&cc.tipo==="credito"&&tipo==="Despesa"?(+$("#f-parc").value||1):1; })(),
         valor:Math.round(v*100)/100, quem:form.querySelector("[name=quem]:checked").value,
         divisao: tipo==="Receita"?"individual":form.querySelector("[name=div]:checked").value,
+        dividir: tipo!=="Receita" && form.querySelector("[name=div]:checked").value==="casal" ? divEscolhido(ov,"tdiv") : "",
         essencial: tipo==="Receita"?false:form.querySelector("[name=ess]:checked").value==="1",
         obs:$("#f-obs").value.trim(), criadoEm: ex?.criadoEm || Date.now() };
       const btn=$("#f-save"); btn.disabled=true;
@@ -1679,7 +1686,7 @@ const metaGuardado = m => metaLinha(m, CUR()).total;
 function metasNoMes(mk, share){
   const r={a:0,b:0};
   for(const m of S.metas){ for(const d of metaLinha(m,mk).mov){ if(d.mes!==mk) continue; const v=+d.valor||0, q=d.quem||m.quem||"casal";
-    if(q==="casal"){ r.a+=v*share("a"); r.b+=v*share("b"); } else r[q==="b"?"b":"a"]+=v; } }
+    if(q==="casal"){ r.a+=v*share("a",m); r.b+=v*share("b",m); } else r[q==="b"?"b":"a"]+=v; } }
   return r;
 }
 // Metas antigas (sem histórico): o que já estava guardado vira um depósito deste mês, e o aporte vira automático a partir deste mês
@@ -1708,6 +1715,7 @@ function metaModal(id, quemNovo){
     <form class="form" id="mf" novalidate>
       <div class="field full"><label for="m-nome">Meta</label><input id="m-nome" maxlength="60" placeholder="Ex.: Viagem de fim de ano" value="${esc(m.nome)}"></div>
       <div class="field full"><span class="lbl">De quem é a meta</span>${quemSeg("mquem",m.quem||"casal")}</div>
+      ${divSeg("mdiv", m.dividir||divPadrao())}
       <div class="field"><label for="m-alvo">Valor desejado (R$)</label><input id="m-alvo" inputmode="decimal" value="${n(m.alvo)}"></div>
       <div class="field"><label for="m-prazo">Prazo</label><input id="m-prazo" type="month" value="${esc(m.prazo||"")}"></div>
       <div class="field full pf-sep"><span class="lbl">Movimentar agora</span><div class="seg">
@@ -1731,6 +1739,7 @@ function metaModal(id, quemNovo){
       $("#m-dquem-wrap").querySelector(".lbl").textContent = r ? "Quem está retirando" : "Quem está guardando";
       $("#m-mov-help").textContent = v>0 ? (r ? `${fmt(v)} voltam para o salário de ${q==="casal"?"vocês dois (dividido)":nome(q)} em ${monthName(monthKey(dt))}.` : `${fmt(v)} saem do salário de ${q==="casal"?"vocês dois (dividido)":nome(q)} em ${monthName(monthKey(dt))}.`) : "O valor guardado sai do salário do mês escolhido. Ao retirar, ele volta para o salário."; };
     ["m-add","m-data"].forEach(i=>$("#"+i).addEventListener("input",movHelp)); ov.querySelectorAll("[name=mmov],[name=mdquem]").forEach(r=>r.addEventListener("change",movHelp)); movHelp();
+    divLigar(ov,"mdiv",()=>parseMoney($("#m-ap").value)||parseMoney($("#m-add").value)||0,()=>val("mquem")==="casal");
     const sug=()=>{ const addV=parseMoney($("#m-add").value)||0, alvo=parseMoney($("#m-alvo").value), g=L.total+(parseMoney($("#m-base")?.value)||0)+(val("mmov")==="retirar"?-addV:addV), pr=$("#m-prazo").value, ap=parseMoney($("#m-ap").value), w=$("#m-sug-wrap");
       if(!(alvo>0)){ w.hidden=true; return; } const falta=Math.max(alvo-g,0); w.hidden=false;
       if(falta<=0){ $("#m-sug").textContent="Meta já alcançada!"; return; }
@@ -1746,7 +1755,7 @@ function metaModal(id, quemNovo){
       if(add>0){ const r=val("mmov")==="retirar"; if(r && add>metaLinha({...m,depositos:deps},CUR()).total+0.004){ e.hidden=false; e.textContent="Não dá para retirar mais do que está guardado."; return; }
         deps.push({data:$("#m-data").value||todayISO(), valor:Math.round((r?-add:add)*100)/100, quem:val("mdquem")||"casal"}); }
       const ap=parseMoney($("#m-ap").value), apV=ap>0?Math.round(ap*100)/100:0;
-      const doc={nome:nomeM, quem:val("mquem"), alvo:Math.round(alvo*100)/100, prazo:$("#m-prazo").value||"",
+      const doc={nome:nomeM, quem:val("mquem"), dividir: val("mquem")==="casal" ? divEscolhido(ov,"mdiv") : "", alvo:Math.round(alvo*100)/100, prazo:$("#m-prazo").value||"",
         base: ex ? (Array.isArray(m.depositos)?(+m.base||0):(+m.guardado||0)) : Math.round((parseMoney($("#m-base")?.value)||0)*100)/100,
         depositos:deps, aporte:apV, aporteInicio: apV>0 ? ((ex && +ex.aporte>0 && ex.aporteInicio) ? ex.aporteInicio : CUR()) : ""};
       try{ await put("metas", ex?ex.id:newId(), doc); closeModal(); toast(add>0?(val("mmov")==="retirar"?"Valor retirado da meta":"Valor guardado na meta"):"Meta salva"); }catch(x){} };
@@ -1755,6 +1764,17 @@ function metaModal(id, quemNovo){
   });
 }
 
+const divPadrao = () => S.config.divisao==="proporcional"?"proporcional":"metade";
+function divSeg(name, val){ return `<div class="field full" data-divwrap="${name}"><span class="lbl">Como dividir entre vocês</span><div class="seg">
+    <input type="radio" name="${name}" id="${name}-m" value="metade" ${val!=="proporcional"?"checked":""}><label for="${name}-m">Metade para cada</label>
+    <input type="radio" name="${name}" id="${name}-p" value="proporcional" ${val==="proporcional"?"checked":""}><label for="${name}-p">Proporcional à renda</label></div>
+    <div class="help" id="${name}-help" style="margin-top:8px"></div></div>`; }
+function divLigar(ov, name, getValor, ehCasal){
+  const upd=()=>{ const w=ov.querySelector(`[data-divwrap="${name}"]`); if(!w) return; const c=ehCasal(); w.hidden=!c; if(!c) return;
+    const modo=(ov.querySelector(`[name=${name}]:checked`)||{}).value||"metade"; const sm=summary(S.month); const fa=modo==="proporcional"?sm.raProp:.5; const v=getValor()||0;
+    ov.querySelector(`#${name}-help`).textContent = v>0 ? `${nome("a")} paga ${fmt(v*fa)} (${Math.round(fa*100)}%) e ${nome("b")} paga ${fmt(v*(1-fa))} (${100-Math.round(fa*100)}%).` : (modo==="proporcional" ? `Pela renda deste mês: ${nome("a")} ${Math.round(fa*100)}% e ${nome("b")} ${100-Math.round(fa*100)}%.` : "Cada um paga a metade."); };
+  ov.querySelectorAll("input,select").forEach(el=>{ el.addEventListener("input",upd); el.addEventListener("change",upd); }); upd(); }
+const divEscolhido = (ov,name) => (ov.querySelector(`[name=${name}]:checked`)||{}).value||divPadrao();
 function quemSeg(name,val){
   return `<div class="seg">${[["a",nome("a")],["b",nome("b")],["casal","Os dois"]].map(([v,t])=>`<input type="radio" name="${name}" id="${name}-${v}" value="${v}" ${val===v?"checked":""}><label for="${name}-${v}">${v==="casal"?`<span class="dot a"></span><span class="dot b" style="margin-left:-9px"></span>`:`<span class="dot ${v}"></span>`}${esc(t)}</label>`).join("")}</div>`;
 }
@@ -1774,6 +1794,7 @@ function dividaModal(id, tipoNovo, quemNovo){
         <input type="radio" name="dtipo" id="dt-a" value="avulsa" ${tp0==="avulsa"?"checked":""}><label for="dt-a">Sem parcelas</label></div></div>
       <div class="field full"><label for="d-nome" id="d-nome-l">Dívida / credor</label><input id="d-nome" maxlength="60" value="${esc(d.nome)}"></div>
       <div class="field full"><span class="lbl" id="d-quem-l">De quem é</span>${quemSeg("dquem",d.quem||"casal")}</div>
+      ${divSeg("ddiv", d.dividir||divPadrao())}
       <div class="field t-p t-f"><label for="d-parc" id="d-parc-l">Valor da parcela (R$)</label><input id="d-parc" inputmode="decimal" value="${n(d.parcela)}"></div>
       <div class="field full t-p t-f"><label for="d-pag">Pago com</label><select id="d-pag">${pagOptions(d.cartaoId&&cardById(d.cartaoId)?"card:"+d.cartaoId:"",true,"Pix, boleto ou dinheiro (sai do salário)")}</select></div>
       <div class="field t-p t-f t-a"><label for="d-venc">Dia do vencimento</label><input id="d-venc" inputmode="numeric" maxlength="2" value="${esc(d.vencimento||"")}"></div>
@@ -1802,11 +1823,12 @@ function dividaModal(id, tipoNovo, quemNovo){
       $("#d-nome-l").textContent = t==="fixa"?"Conta":"Dívida / credor"; $("#d-nome").placeholder = t==="fixa"?"Ex.: Aluguel, internet, academia":"Ex.: Empréstimo, celular parcelado";
       $("#d-parc-l").textContent = t==="fixa"?"Valor mensal (R$)":"Valor da parcela (R$)"; $("#d-quem-l").textContent = t==="fixa"?"Quem é responsável":"De quem é"; resumo(); };
     ov.querySelectorAll("[name=dtipo]").forEach(r=>r.addEventListener("change",sync));
+    divLigar(ov,"ddiv",()=>parseMoney($("#d-parc").value)||parseMoney(($("#d-saldo")||{}).value)||0,()=>$("#df [name=dquem]:checked").value==="casal");
     ["d-total","d-pagas","d-parc"].forEach(i=>$("#"+i).addEventListener("input",resumo)); sync();
     const save=async()=>{ const e=$("#d-err"); const t=tipo(); const nm=$("#d-nome").value.trim();
       const z=v=>{ const x=parseMoney(v); return isNaN(x)?0:Math.round(x*100)/100; };
       const pgv=$("#d-pag").value;
-      const doc={tipo:t, nome:nm, quem:$("#df [name=dquem]:checked").value, cartaoId: t!=="avulsa" && pgv.startsWith("card:") ? pgv.slice(5) : "", vencimento:$("#d-venc").value.replace(/\D/g,"").slice(0,2), obs:$("#d-obs").value.trim()};
+      const doc={tipo:t, nome:nm, quem:$("#df [name=dquem]:checked").value, dividir: $("#df [name=dquem]:checked").value==="casal" ? divEscolhido(ov,"ddiv") : "", cartaoId: t!=="avulsa" && pgv.startsWith("card:") ? pgv.slice(5) : "", vencimento:$("#d-venc").value.replace(/\D/g,"").slice(0,2), obs:$("#d-obs").value.trim()};
       if(!nm){ e.hidden=false; e.textContent= t==="fixa"?"Dê um nome para a conta.":"Informe a dívida ou o credor."; return; }
       if(t==="fixa"){ const v=parseMoney($("#d-parc").value); if(!(v>0)){ e.hidden=false; e.textContent="Informe o valor mensal da conta."; return; }
         const ini=$("#d-ini").value||CUR(), fim=$("#d-fim").value||""; if(fim && fim<ini){ e.hidden=false; e.textContent="O mês final não pode ser antes do mês de início."; return; }
@@ -2022,6 +2044,7 @@ function faturaModal(id, M){
 
 // ---------- Relatório ----------
 function relDados(mk){
+  const fA=summary(mk).fracA;
   const tx=monthTx(mk).filter(l=>l.tipo!=="Receita");
   const M={vista:0,cartao:0,vale:0};
   const por={a:{...M},b:{...M},casal:{...M}}, pagou={a:{...M},b:{...M}}, cat={}, cartoesMes={};
@@ -2032,7 +2055,7 @@ function relDados(mk){
     if(l.auto){ dono=q; pagador=card?card.dono:(q==="casal"?null:q); }
     else { pagador=card?card.dono:(q==="casal"?"a":q); dono = l.divisao==="individual" ? pagador : l.divisao==="outro" ? outroDe(pagador) : "casal"; }
     por[dono][forma]+=v;
-    if(pagador) pagou[pagador][forma]+=v; else { pagou.a[forma]+=v/2; pagou.b[forma]+=v/2; }
+    if(pagador) pagou[pagador][forma]+=v; else { const fa=fA(l); pagou.a[forma]+=v*fa; pagou.b[forma]+=v*(1-fa); }
     const ck=normCat(l.categoria); cat[ck]=cat[ck]||{a:0,b:0,casal:0}; cat[ck][dono]+=v;
     if(card){ cartoesMes[card.id]=(cartoesMes[card.id]||0)+v; }
     itens.push({...l,dono,forma,v});
