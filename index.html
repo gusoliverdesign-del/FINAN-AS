@@ -828,6 +828,25 @@ button:active,.tx:active,.venc:active,.cat-row:active,.goal:active,.wcard:active
 .sheet .form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .sheet .form > *{min-width:0}
 @media (max-width:820px){ .sheet .form{grid-template-columns:minmax(0,1fr)} }
+.sal-det summary{list-style:none;cursor:pointer}
+.sal-det summary::-webkit-details-marker{display:none}
+.sal-det summary .num::after{content:"›";display:inline-block;margin-left:8px;color:var(--faint);transition:transform .25s;font-family:var(--f-body)}
+.sal-det[open] summary .num::after{transform:rotate(90deg)}
+.sd-q{font-style:normal;font-size:10.5px;font-weight:700;color:var(--faint);background:var(--track);border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+.sd-list{display:grid;gap:4px;padding:2px 0 10px;animation:sdin .3s ease both}
+@keyframes sdin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.sd-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--bg);border:0;text-align:left;font:inherit;color:inherit;width:100%}
+button.sd-item{cursor:pointer}
+.sd-n{display:grid;gap:1px;min-width:0;font-size:13.5px;color:var(--text)}
+.sd-n small{font-size:11.5px;color:var(--faint)}
+.sd-item b{font:600 13px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text)}
+.sd-item b.pos{color:var(--pos)}
+.sd-note{margin:4px 2px 0;font-size:12px;color:var(--faint)}
+@media (prefers-reduced-motion:reduce){ .sd-list{animation:none} }
+.sd-item{padding:8px 12px;border-radius:10px}
+.sd-n{font-size:13px}
+.sd-n > :first-child,.sd-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-list{gap:3px}
 </style>
 </head>
 <body>
@@ -1507,14 +1526,38 @@ function salarioCard(s){
   const temSal = ["a","b"].some(k=>s.plano[k].sal>0||s.plano[k].extra>0);
   const linha = (t,v,neg=true) => `<div class="sal-row"><span>${t}</span><span class="num">${v?(neg?"− ":"")+fmt(v):"—"}</span></div>`;
   const col = k => { const p=s.plano[k]; const entra=p.sal+p.extra; const pct=entra>0?Math.max(0,Math.min(1,p.livre/entra)):0;
+    const ev=eventosPessoa(k,S.month,s);
+    const g={sal:ev.filter(e=>e.tipo==="Salário"), extra:ev.filter(e=>e.tipo==="Receita"), fixas:ev.filter(e=>e.tipo.startsWith("Conta fixa")), parcelas:ev.filter(e=>e.tipo.startsWith("Parcela")),
+      metas:ev.filter(e=>e.meta), gastos:ev.filter(e=>e.tipo==="Gasto à vista"), faturas:ev.filter(e=>e.fatura)};
+    const item = e => { const attrs = e.fatura?`data-fatura="${esc(e.fatura)}" data-fm="${e.mes}"`:e.meta?`data-meta="${esc(e.meta)}"`:e.id?`data-edit="${esc(e.id)}"`:"";
+      return `<button class="sd-item" ${attrs}><span class="sd-n">${esc(e.nome)}<small>dia ${+e.data.slice(8)}${e.tipo.includes("sua parte")?" · sua parte":""}</small></span><b class="${e.valor>0?"pos":""}">${e.valor>0?"+ ":"− "}${fmt(Math.abs(e.valor))}</b></button>`; };
+    const grupo = (titulo, total, itens, sinal="−", cls="") => {
+      const val = total ? `${sinal} ${fmt(Math.abs(total))}` : "—";
+      if(!itens.length) return `<div class="sal-row"><span>${titulo}</span><span class="num ${cls}">${val}</span></div>`;
+      return `<details class="sal-det"><summary class="sal-row"><span>${titulo} <i class="sd-q">${itens.length}</i></span><span class="num ${cls}">${val}</span></summary><div class="sd-list">${itens.map(item).join("")}</div></details>`; };
+    // acerto detalhado
+    const parte = k==="a"?s.parteA:s.parteB, pagou=s.pago[k], pelo=s.pelo[k], peloOutro=s.pelo[outroDe(k)];
+    const acItens = [s.comp?`<div class="sd-item"><span class="sd-n">Parte de ${esc(nome(k))} nos gastos do casal<small>${fmt(s.comp)} no total, ${S.config.divisao==="proporcional"?"pela renda":"meio a meio"}</small></span><b>− ${fmt(parte)}</b></div>`:"",
+      pagou?`<div class="sd-item"><span class="sd-n">${esc(nome(k))} pagou gastos do casal<small>a parte do outro volta no acerto</small></span><b class="pos">+ ${fmt(pagou)}</b></div>`:"",
+      pelo?`<div class="sd-item"><span class="sd-n">${esc(nome(k))} pagou por ${esc(nome(outroDe(k)))}<small>o valor inteiro volta no acerto</small></span><b class="pos">+ ${fmt(pelo)}</b></div>`:"",
+      peloOutro?`<div class="sd-item"><span class="sd-n">${esc(nome(outroDe(k)))} pagou por ${esc(nome(k))}<small>o valor inteiro é devolvido</small></span><b>− ${fmt(peloOutro)}</b></div>`:""].filter(Boolean);
+    const acVal = Math.abs(p.acerto)<0.005?"—":(p.acerto>0?"+ ":"− ")+fmt(Math.abs(p.acerto)), acCls=p.acerto>0.005?"pos":p.acerto<-0.005?"neg":"";
+    const acerto = acItens.length ? `<details class="sal-det"><summary class="sal-row"><span>Acerto do mês</span><span class="num ${acCls}">${acVal}</span></summary><div class="sd-list">${acItens.join("")}<p class="sd-note">${p.acerto>0.005?`${esc(nome(outroDe(k)))} paga ${fmt(p.acerto)} para ${esc(nome(k))} no fim do mês.`:p.acerto<-0.005?`${esc(nome(k))} paga ${fmt(-p.acerto)} para ${esc(nome(outroDe(k)))} no fim do mês.`:"Vocês estão quites."}</p></div></details>`
+      : `<div class="sal-row"><span>Acerto do mês</span><span class="num">—</span></div>`;
+    const vales = cartoesDe(k,"vale").map(c=>{ const de=`${S.month}-01`<(c.desde||"")?c.desde:`${S.month}-01`, gm=valeGastos(c,de,fimDoMes(S.month)), rec=valeRecargas(c,fimDoMes(S.month)).filter(r=>monthKey(r.data)===S.month).reduce((t,r)=>t+r.valor,0);
+      return `<details class="sal-det vale-row"><summary class="sal-row"><span>${esc(c.nome)} <small>(vale)</small></span><span class="num">saldo ${fmt(valeSaldo(c,fimDoMes(S.month)))}</span></summary><div class="sd-list">
+        <div class="sd-item"><span class="sd-n">Recarga no mês<small>todo dia ${esc(c.diaRecarga||1)}</small></span><b class="pos">${rec?"+ "+fmt(rec):"—"}</b></div>
+        <div class="sd-item"><span class="sd-n">Gasto com o vale no mês<small>não sai do salário</small></span><b>${gm?"− "+fmt(gm):"—"}</b></div>
+        <button class="sd-item" data-cartao="${esc(c.id)}"><span class="sd-n">Editar vale</span><b>›</b></button></div></details>`; }).join("");
     return `<div class="sal-col own-${k}"><div class="sal-head"><span class="who-chip ${k} big">${esc(nome(k))}</span></div>
       <div class="sal-big ${p.livre<0?"neg":""}">${fmt(p.livre)}</div><span class="label">Livre no mês</span>
       <div class="track" style="margin:10px 0 12px"><div class="fill" style="width:${(pct*100).toFixed(1)}%"></div></div>
-      ${linha("Salário",p.sal,false)}${p.extra?linha("Outras receitas",p.extra,false):""}
-      ${linha("Contas fixas",p.fixas)}${linha("Parcelas",p.parcelas)}${p.metas<0?`<div class="sal-row"><span>Retirado de metas</span><span class="num pos">+ ${fmt(-p.metas)}</span></div>`:linha("Guardado em metas",p.metas)}${linha("Gastos pagos à vista",p.gastos)}
-      ${cartoesDe(k,"credito").length?linha("Faturas de cartão",p.faturas):""}
-      <div class="sal-row"><span>Acerto do mês</span><span class="num ${p.acerto>0.005?"pos":p.acerto<-0.005?"neg":""}">${Math.abs(p.acerto)<0.005?"—":(p.acerto>0?"+ ":"− ")+fmt(Math.abs(p.acerto))}</span></div>
-      ${p.vales.map(v=>`<div class="sal-row vale-row"><span>${esc(v.nome)} <small>(vale)</small></span><span class="num">saldo ${fmt(v.saldo)}</span></div>`).join("")}</div>`; };
+      ${grupo("Salário",p.sal,g.sal,"","")}${p.extra?grupo("Outras receitas",p.extra,g.extra,"+","pos"):""}
+      ${grupo("Contas fixas",p.fixas,g.fixas)}${grupo("Parcelas",p.parcelas,g.parcelas)}
+      ${p.metas<0?grupo("Retirado de metas",p.metas,g.metas,"+","pos"):grupo("Guardado em metas",p.metas,g.metas)}
+      ${grupo("Gastos pagos à vista",p.gastos,g.gastos)}
+      ${cartoesDe(k,"credito").length?grupo("Faturas de cartão",p.faturas,g.faturas):""}
+      ${acerto}${vales}</div>`; };
   return `<section class="card"><h2>Salário do mês <button class="sub cat-link" data-abrir-perfil>${temSal?"Editar salários no perfil":"Cadastrar salários no perfil"}</button></h2>
     ${temSal?`<div class="sal-grid">${col("a")}${col("b")}</div><p style="color:var(--muted);font-size:13px;margin:14px 0 0">O que é dos dois é dividido ${S.config.divisao==="proporcional"?"pela renda":"meio a meio"}. Compras no cartão saem no mês em que a fatura vence; o que é pago com vale sai do saldo do vale. O acerto soma o que um deve ao outro.</p>`
       :`<div class="empty"><b>Cadastre quanto vocês recebem</b>No seu perfil (canto superior direito), coloque o salário de cada um. Ele entra sozinho todo mês e as contas, parcelas e metas são abatidas dele.</div>`}
