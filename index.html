@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap">
 <style>
 /* Layout: mesmo DNA do Controle de Estoque — barra lateral fixa com marca, navegação e pessoas; conteúdo com barra superior (mês, perfil e lançar), cabeçalho de página, KPIs e cartões; no celular a lateral some e entra a barra de abas flutuante de vidro com botão +.
    Temas: modo escuro (padrão) ou claro, mais a cor de destaque escolhida no perfil de cada pessoa. */
@@ -1001,6 +1001,82 @@ body{position:relative;isolation:isolate}
 .upd-btn{border:0;border-radius:12px;background:var(--forest,#4453e0);color:#fff;font:700 14px var(--f-body);padding:10px 14px;cursor:pointer}
 .upd-x{border:0;background:none;color:#fff;opacity:.6;font-size:22px;line-height:1;padding:4px 6px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){ .upd-aviso{animation:none} }
+/* ================= Acabamento v5: fonte e tamanhos no padrão de app de banco ================= */
+body{margin:0}
+:root[data-cor="mp"]{--f-body:Figtree,"DM Sans",system-ui,-apple-system,sans-serif;--display:Figtree,"DM Sans",system-ui,-apple-system,sans-serif;--mono:Figtree,system-ui,sans-serif}
+:root[data-cor="mp"] body{letter-spacing:0}
+:root[data-cor="mp"] h1,:root[data-cor="mp"] h2,:root[data-cor="mp"] h3,:root[data-cor="mp"] .hero2-v,:root[data-cor="mp"] .wc-v,:root[data-cor="mp"] .num,:root[data-cor="mp"] .mono{letter-spacing:-.01em}
+:root[data-cor="mp"] .eyebrow,:root[data-cor="mp"] .tag,:root[data-cor="mp"] .badge,:root[data-cor="mp"] th{font-family:var(--f-body);letter-spacing:0;text-transform:none}
+.hello small:empty{display:none}
+@media (max-width:820px){
+  .main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  #main{gap:16px}
+  /* topo */
+  :root[data-modo="claro"] .topbar{padding-top:14px;padding-bottom:12px;gap:12px}
+  .me-av{width:36px;height:36px;font-size:14px}
+  :root[data-modo="claro"] .me-av{box-shadow:none}
+  .hello{gap:0}
+  .hello b{font:600 17px/1.25 var(--display)!important;letter-spacing:0!important}
+  .hello small{font-size:12px!important}
+  :root[data-modo="claro"] .month{height:40px;padding:0 4px;border-radius:12px}
+  .month button{width:28px;height:32px;font-size:16px}
+  #m-label{font:600 14px var(--f-body)}
+  /* abas do saldo */
+  .mp-tabs > *{padding:11px 14px 10px;font:400 15px var(--f-body);opacity:1;color:rgba(0,0,0,.8)}
+  .mp-tabs .on{font-weight:600;color:var(--text);border-radius:16px 16px 0 0}
+  .mp-card{padding:18px 16px 16px;border-radius:0 18px 18px 18px;gap:14px;box-shadow:0 6px 16px -6px rgba(0,0,0,.12)}
+  .mp-saldo{gap:2px}
+  .mp-saldo .hero2-lbl{font:400 13px var(--f-body);color:var(--muted)}
+  .hero2.mp .hero2-v{font:600 27px/1.2 var(--display)!important;letter-spacing:-.01em}
+  .mp-eye{width:30px;height:30px}.mp-eye svg{width:21px;height:21px}
+  .mp-in{font:600 12px var(--f-body)}
+  .mp-link{font:600 14px var(--f-body);top:0}
+  .mp-link svg{width:16px;height:16px}
+  .mp-box{border-radius:16px;padding:14px 16px 16px;gap:12px}
+  .mp-box-top{font:400 14px/1.35 var(--f-body)}
+  .mp-box-top b,.mp-box-top em{font-weight:600}
+  .mp-box-top svg{width:20px;height:20px}
+  .mp-bar{height:6px}
+  .btn.mp-cta{padding:12px;border-radius:10px!important;font:600 14.5px var(--f-body)}
+  /* pílulas */
+  .quick2.mp-chips{gap:8px}
+  .quick2.mp-chips > *{padding:6px 16px 6px 6px;font:600 14px var(--f-body);border-width:1px;border-color:#d9d9df;gap:8px}
+  .mp-ci{width:32px;height:32px}
+  .quick2.mp-chips .mp-ci svg{width:16px;height:16px}
+  /* faixa do acerto em uma linha */
+  .acerto2{border-radius:16px;padding:12px 14px;gap:12px}
+  .acerto2 .ac-ico{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.6)!important}
+  .acerto2 .ac-ico svg{width:17px;height:17px}
+  .acerto2 .ac-txt .hero2-lbl,.acerto2 .ac-txt small{display:none}
+  .acerto2 .ac-txt b{font:600 14px/1.3 var(--f-body)!important}
+  .ac-go{width:22px;height:22px}.ac-go svg{width:18px;height:18px}
+  /* seções */
+  :root[data-modo="claro"] .card.sec{border-width:1px;border-color:#e3e3e8;border-radius:18px;padding:16px}
+  .card.sec h2{font:600 18px/1.25 var(--display)!important;letter-spacing:-.01em}
+  :root[data-modo="claro"] .card.sec h2 a.sub,:root[data-modo="claro"] .card.sec h2 button.sub{font:600 14px var(--f-body)}
+  .card.sec h2 .sub{font:400 13px var(--f-body)}
+  .tx-mid .t,.cr-top span,.sd-n{font-size:14px}
+  .tx-mid .m{font-size:12px}
+  .tx-right .val{font:600 14px var(--f-body)}
+  .cico{width:36px;height:36px}
+  .cico svg{width:18px;height:18px}
+  .stat span{font-size:12.5px}
+  .stat b{font:600 18px var(--display)}
+  .prev-top > div b{font:600 19px var(--display)}
+  .hl-note{font-size:13px}
+  /* telas internas */
+  .page-head h1{font:600 24px/1.2 var(--display)}
+  .valor-in{font-size:34px!important;font-weight:600!important}
+  .sheet h2{font:600 20px var(--display)}
+  .field label,.field .lbl{font-size:13px}
+  .btn{font-size:14.5px}
+  /* barra inferior */
+  .tb-btn{padding:10px 0 8px;gap:3px}
+  .tb-btn svg{width:22px;height:22px}
+  .tb-btn span{font:500 10.5px var(--f-body);letter-spacing:0}
+  .tb-btn[aria-current="page"] span{font-weight:600}
+  .tb-fab.glass{width:56px;height:56px;margin-top:-22px}
+}
 </style>
 </head>
 <body>
@@ -1439,7 +1515,7 @@ function render(){
   $("#m-label").textContent = window.innerWidth<=820 ? cap(monthName(S.month,{month:"short",year:"numeric"}).replace(".","")) : cap(monthName(S.month));
   { const me=euSou(), h=new Date().getHours(); const sauda = h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
     const TT={painel:sauda,lancamentos:"Lançamentos",orcamento:"Orçamento",metas:"Contas",relatorio:"Relatório",ajustes:"Carteira"};
-    $("#hello-t").textContent=TT[v]||""; $("#hello-s").textContent = v==="painel" ? (me?`Olá, ${nome(me)}`:"Olá!") : cap(monthName(S.month)); }
+    $("#hello-t").textContent = v==="painel" ? (me?`Olá, ${nome(me)}`:"Olá!") : (TT[v]||""); $("#hello-s").textContent = v==="painel" ? "" : cap(monthName(S.month)); }
   $("#brand-role").textContent = `${nome("a")} & ${nome("b")} · ${S.month.slice(0,4)}`;
   { const sm=summary(); const d=Math.abs(sm.saldoA)>=0.01;
     const badge=k=>{ if(!d) return `<span class="badge">quites</span>`; const recebe=(k==="a")===(sm.saldoA>0); return `<span class="badge ${recebe?"get":"owe"}">${recebe?"+":"−"} ${fmt(Math.abs(sm.saldoA))}</span>`; };
