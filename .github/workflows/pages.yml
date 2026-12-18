@@ -22,6 +22,12 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Marcar a versão publicada
+        run: |
+          V="${GITHUB_SHA::7}-$(date +%s)"
+          sed -i "s/__APP_VERSION__/$V/" index.html
+          printf '{"v":"%s"}\n' "$V" > version.json
+          echo "Versão: $V"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
